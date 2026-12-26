@@ -18,9 +18,32 @@ interface Props {
 
 const { app } = Astro.props;
 const { Content } = await render(app);
-const { name, tagline, description, status, category, features, roadmap, links } = app.data;
+const {
+  name,
+  tagline,
+  description,
+  status,
+  category,
+  icon,
+  license,
+  features,
+  howItWorks,
+  gallery,
+  roadmap,
+  links,
+} = app.data;
 const meta = statusMeta[status];
-const hasLinks = Boolean(links.repo || links.website || links.download);
+
+const wideGallery = gallery.filter((item) => !item.portrait);
+const portraitGallery = gallery.filter((item) => item.portrait);
+
+let sectionIndex = 0;
+const nextIndex = () => String(++sectionIndex).padStart(2, '0');
+const overviewIndex = nextIndex();
+const howIndex = howItWorks.length > 0 ? nextIndex() : null;
+const galleryIndex = gallery.length > 0 ? nextIndex() : null;
+const featuresIndex = nextIndex();
+const roadmapIndex = nextIndex();
 ---
 
 <BaseLayout title={name} description={description}>
@@ -101,7 +124,7 @@ const hasLinks = Boolean(links.repo || links.website || links.download);
       <div class="relative">
         <div class="absolute -inset-8 -z-10 rounded-full bg-violet-600/10 blur-3xl"></div>
         <div class="hud-panel hud-corners overflow-hidden rounded-2xl p-1.5">
-          <AppVisual name={name} class="aspect-square rounded-xl sm:aspect-[5/4]" />
+          <AppVisual name={name} icon={icon} large class="aspect-square rounded-xl sm:aspect-[5/4]" />
         </div>
         <p
           class="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.24em] text-slate-500"
@@ -119,14 +142,12 @@ const hasLinks = Boolean(links.repo || links.website || links.download);
         <dd class="mt-2.5 text-sm font-semibold text-white">{meta.label}</dd>
       </div>
       <div class="bg-abyss/90 p-5">
-        <dt class="label-mono">Release</dt>
-        <dd class="mt-2.5 text-sm font-semibold text-white">To be announced</dd>
+        <dt class="label-mono">License</dt>
+        <dd class="mt-2.5 text-sm font-semibold text-white">{license ?? 'Open source'}</dd>
       </div>
       <div class="bg-abyss/90 p-5">
-        <dt class="label-mono">Updates</dt>
-        <dd class="mt-2.5 text-sm font-semibold text-white">
-          {hasLinks ? 'See links' : 'Coming soon'}
-        </dd>
+        <dt class="label-mono">Release</dt>
+        <dd class="mt-2.5 text-sm font-semibold text-white">To be announced</dd>
       </div>
     </dl>
   </section>
@@ -136,7 +157,7 @@ const hasLinks = Boolean(links.repo || links.website || links.download);
     <section class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
       <div>
         <p class="label-mono">
-          <span class="text-neon-violet/80">01</span>
+          <span class="text-neon-violet/80">{overviewIndex}</span>
           <span class="text-slate-600">//</span>
           Overview
         </p>
@@ -149,11 +170,121 @@ const hasLinks = Boolean(links.repo || links.website || links.download);
       </div>
     </section>
 
+    <!-- HOW IT WORKS -->
+    {
+      howIndex && (
+        <section class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
+          <div>
+            <p class="label-mono">
+              <span class="text-neon-violet/80">{howIndex}</span>
+              <span class="text-slate-600">//</span>
+              How it works
+            </p>
+            <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              Three roles, one party
+            </h2>
+          </div>
+          <ol class="grid gap-4 sm:grid-cols-3">
+            {howItWorks.map((role, index) => (
+              <li class="hud-panel flex flex-col rounded-xl p-5">
+                <span class="font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-neon-violet/80">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <h3 class="mt-3 text-base font-semibold text-white">{role.title}</h3>
+                <p class="mt-2 text-sm leading-relaxed text-slate-400">{role.description}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )
+    }
+
+    <!-- GALLERY -->
+    {
+      galleryIndex && (
+        <section id="gallery" class="scroll-mt-24">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p class="label-mono">
+                <span class="text-neon-violet/80">{galleryIndex}</span>
+                <span class="text-slate-600">//</span>
+                Gallery
+              </p>
+              <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                See it in action
+              </h2>
+            </div>
+            <p class="inline-flex items-center gap-2 rounded-full border border-violet-400/25 bg-violet-400/5 px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-violet-200">
+              <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-violet-300" />
+              Preview · development build
+            </p>
+          </div>
+
+          {wideGallery.length > 0 && (
+            <div class="mt-8 grid gap-6">
+              {wideGallery.map((shot) => (
+                <figure class="hud-panel overflow-hidden rounded-2xl p-1.5">
+                  <div class="overflow-hidden rounded-xl border border-white/5 bg-void">
+                    <img
+                      src={shot.src}
+                      alt={shot.alt}
+                      width={shot.width}
+                      height={shot.height}
+                      loading="lazy"
+                      decoding="async"
+                      class="h-auto w-full"
+                    />
+                  </div>
+                  {shot.caption && (
+                    <figcaption class="flex items-center gap-2.5 px-4 py-3 font-mono text-[11px] text-slate-400">
+                      <span class="h-1 w-1 shrink-0 rounded-full bg-cyan-300" />
+                      {shot.caption}
+                    </figcaption>
+                  )}
+                </figure>
+              ))}
+            </div>
+          )}
+
+          {portraitGallery.length > 0 && (
+            <div class="mt-6 grid gap-6 sm:grid-cols-2">
+              {portraitGallery.map((shot) => (
+                <figure class="hud-panel flex flex-col items-center rounded-2xl p-6 sm:p-8">
+                  <div class="relative w-full max-w-[230px] overflow-hidden rounded-[2rem] border-[5px] border-edge bg-void shadow-[0_0_50px_-12px_rgba(168,85,247,0.6)]">
+                    <img
+                      src={shot.src}
+                      srcset={shot.src2x ? `${shot.src} 1x, ${shot.src2x} 2x` : undefined}
+                      alt={shot.alt}
+                      width={shot.width ?? 390}
+                      height={shot.height ?? 844}
+                      loading="lazy"
+                      decoding="async"
+                      class="h-auto w-full"
+                    />
+                  </div>
+                  {shot.caption && (
+                    <figcaption class="mt-4 text-center font-mono text-[11px] text-slate-400">
+                      {shot.caption}
+                    </figcaption>
+                  )}
+                </figure>
+              ))}
+            </div>
+          )}
+
+          <p class="mt-5 flex items-start gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">
+            <span class="mt-1 h-1 w-1 shrink-0 rounded-full bg-violet-300/70" />
+            Screenshots from a development build — UI and features may change before release.
+          </p>
+        </section>
+      )
+    }
+
     <!-- FEATURES -->
     <section class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
       <div>
         <p class="label-mono">
-          <span class="text-neon-violet/80">02</span>
+          <span class="text-neon-violet/80">{featuresIndex}</span>
           <span class="text-slate-600">//</span>
           Features
         </p>
@@ -190,7 +321,7 @@ const hasLinks = Boolean(links.repo || links.website || links.download);
     <section class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
       <div>
         <p class="label-mono">
-          <span class="text-neon-violet/80">03</span>
+          <span class="text-neon-violet/80">{roadmapIndex}</span>
           <span class="text-slate-600">//</span>
           Roadmap
         </p>

@@ -53,9 +53,20 @@ tagline: One-line pitch.
 description: Short description shown on cards and in meta tags.
 status: in-development # in-development | beta | released | planned | exploring
 category: Optional
+icon: /images/apps/my-app/icon.png # optional visual used on cards and the app hero
+license: AGPL-3.0-or-later # optional, shown in the app status strip
 order: 2
 featured: false
 features: [] # [{ title, description }]
+howItWorks: [] # [{ title, description }] — roles / concepts shown as cards
+gallery: # [{ src, src2x?, alt, caption?, width?, height?, portrait? }]
+  - src: /images/apps/my-app/screenshot.webp
+    src2x: /images/apps/my-app/screenshot@2x.webp # optional, for srcset
+    width: 1600
+    height: 1000
+    caption: Short caption
+    alt: Accessible description
+    portrait: false # true renders the shot in a phone frame
 roadmap: [] # [{ title, status, description }]
 links: {} # { repo, website, download } — all optional URLs
 ---
@@ -64,7 +75,8 @@ Markdown body for the "Overview" section of the app page.
 ```
 
 The app automatically appears on the home page and gets its own detail page. Empty
-`features` and `roadmap` arrays show "coming soon" placeholders until they are filled.
+optional sections (`features`, `howItWorks`, `gallery`, `roadmap`) are hidden or show
+"coming soon" placeholders until they are filled.
 
 ## Deployment
 

@@ -1,10 +1,12 @@
 ---
 interface Props {
   name: string;
+  icon?: string;
+  large?: boolean;
   class?: string;
 }
 
-const { name, class: className = '' } = Astro.props;
+const { name, icon, large = false, class: className = '' } = Astro.props;
 
 const bars = [
   { h: 'h-6', delay: '0s' },
@@ -23,32 +25,57 @@ const bars = [
   <div class="absolute -left-10 -top-12 h-48 w-48 rounded-full bg-cyan-500/20 blur-3xl"></div>
   <div class="absolute -bottom-16 -right-8 h-56 w-56 rounded-full bg-violet-600/25 blur-3xl"></div>
 
-  <div class="absolute inset-0 flex items-center justify-center">
-    <div class="flex items-end gap-1.5">
-      {
-        bars.map((bar) => (
-          <span
+  {
+    icon ? (
+      <div class="absolute inset-0 flex items-center justify-center">
+        <div class="relative flex items-center justify-center">
+          <span class="absolute h-[150%] w-[150%] rounded-full border border-white/5" />
+          <span class="absolute h-[115%] w-[115%] rounded-full border border-violet-400/15" />
+          <div class="absolute -inset-5 rounded-full bg-violet-500/25 blur-2xl" />
+          <img
+            src={icon}
+            alt=""
+            width="512"
+            height="512"
             class:list={[
-              'w-2 origin-bottom animate-eq rounded-full bg-linear-to-t from-violet-500 to-cyan-300 opacity-70',
-              bar.h,
+              'relative rounded-[22%] shadow-[0_0_50px_-10px_rgba(168,85,247,0.8)] ring-1 ring-white/15',
+              large ? 'h-36 w-36 sm:h-44 sm:w-44' : 'h-24 w-24 sm:h-28 sm:w-28',
             ]}
-            style={`animation-delay:${bar.delay}`}
           />
-        ))
-      }
-      <div class="relative ml-4 flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-white/20 bg-void/70 backdrop-blur">
-        <span class="absolute -inset-1.5 rounded-full border border-cyan-400/25"></span>
-        <svg viewBox="0 0 24 24" class="ml-1 h-6 w-6 fill-cyan-200">
-          <path d="M8 5.5v13l11-6.5-11-6.5Z"></path>
-        </svg>
+        </div>
       </div>
-    </div>
-  </div>
+    ) : (
+      <div class="absolute inset-0 flex items-center justify-center">
+        <div class="flex items-end gap-1.5">
+          {bars.map((bar) => (
+            <span
+              class:list={[
+                'w-2 origin-bottom animate-eq rounded-full bg-linear-to-t from-violet-500 to-cyan-300 opacity-70',
+                bar.h,
+              ]}
+              style={`animation-delay:${bar.delay}`}
+            />
+          ))}
+          <div class="relative ml-4 flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-white/20 bg-void/70 backdrop-blur">
+            <span class="absolute -inset-1.5 rounded-full border border-cyan-400/25" />
+            <svg viewBox="0 0 24 24" class="ml-1 h-6 w-6 fill-cyan-200">
+              <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   <div class="absolute left-4 top-4 h-3 w-3 border-l border-t border-cyan-400/50"></div>
   <div class="absolute bottom-4 right-4 h-3 w-3 border-b border-r border-violet-400/50"></div>
-  <div class="absolute bottom-3 left-4 font-mono text-[10px] uppercase tracking-[0.22em] text-slate-500">
-    {name} // soon
+  <div
+    class="absolute bottom-3 left-4 font-mono text-[10px] uppercase tracking-[0.22em] text-slate-500"
+  >
+    {name} // dev preview
   </div>
-  <div class="pointer-events-none absolute inset-x-0 top-0 h-16 bg-linear-to-b from-cyan-300/10 to-transparent"></div>
+  <div
+    class="pointer-events-none absolute inset-x-0 top-0 h-16 bg-linear-to-b from-cyan-300/10 to-transparent"
+  >
+  </div>
 </div>

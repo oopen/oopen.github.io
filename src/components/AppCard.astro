@@ -16,7 +16,11 @@ const href = `/apps/${app.id}/`;
   class="group hud-panel hud-corners relative flex h-full flex-col overflow-hidden rounded-2xl transition duration-300 hover:-translate-y-1 hover:border-cyan-400/40 hover:shadow-[0_0_45px_-14px_rgba(34,211,238,0.5)]"
 >
   <div class="relative">
-    <AppVisual name={app.data.name} class="aspect-[16/9] border-b border-white/5" />
+    <AppVisual
+      name={app.data.name}
+      icon={app.data.icon}
+      class="aspect-[16/9] border-b border-white/5"
+    />
     <div class="absolute left-4 top-4">
       <StatusBadge status={app.data.status} />
     </div>

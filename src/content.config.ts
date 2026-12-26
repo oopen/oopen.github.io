@@ -11,10 +11,28 @@ const apps = defineCollection({
     description: z.string(),
     status: z.enum(APP_STATUSES),
     category: z.string().optional(),
+    icon: z.string().optional(),
+    license: z.string().optional(),
     order: z.number().default(99),
     featured: z.boolean().default(false),
     features: z
       .array(z.object({ title: z.string(), description: z.string() }))
+      .default([]),
+    howItWorks: z
+      .array(z.object({ title: z.string(), description: z.string() }))
+      .default([]),
+    gallery: z
+      .array(
+        z.object({
+          src: z.string(),
+          src2x: z.string().optional(),
+          alt: z.string(),
+          caption: z.string().optional(),
+          width: z.number().optional(),
+          height: z.number().optional(),
+          portrait: z.boolean().default(false),
+        }),
+      )
       .default([]),
     roadmap: z
       .array(

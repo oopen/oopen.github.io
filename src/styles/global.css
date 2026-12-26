@@ -139,6 +139,26 @@
   .prose-cyber strong {
     @apply font-semibold text-white;
   }
+  .prose-cyber h2,
+  .prose-cyber h3 {
+    @apply mt-6 font-semibold tracking-tight text-white;
+  }
+  .prose-cyber h2 {
+    @apply text-xl;
+  }
+  .prose-cyber h3 {
+    @apply text-lg;
+  }
+  .prose-cyber ul,
+  .prose-cyber ol {
+    @apply mt-4 space-y-2 pl-5 text-base leading-relaxed text-slate-300;
+  }
+  .prose-cyber ul {
+    @apply list-disc marker:text-cyan-400/70;
+  }
+  .prose-cyber ol {
+    @apply list-decimal marker:text-cyan-400/70;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
