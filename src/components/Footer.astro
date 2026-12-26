@@ -1,0 +1,73 @@
+---
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import { NAV_LINKS, SITE } from '../data/site';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="relative mt-24 border-t border-white/5 bg-abyss/40">
+  <div class="container-page py-12">
+    <div class="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+      <div>
+        <Logo />
+        <p class="mt-4 max-w-xs text-sm leading-relaxed text-slate-400">
+          Open-source apps, built together. Everything we make is developed in the open.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="label-mono">Explore</h2>
+        <ul class="mt-4 space-y-2.5">
+          {
+            NAV_LINKS.map((link) => (
+              <li>
+                <a
+                  class="text-sm text-slate-400 transition hover:text-cyan-300"
+                  href={link.href}
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="label-mono">Connect</h2>
+        <ul class="mt-4 space-y-2.5">
+          <li>
+            <a
+              class="inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-cyan-300"
+              href={SITE.github}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Icon name="github" class="h-4 w-4" />
+              github.com/oopen
+              <Icon name="arrow-up-right" class="h-3.5 w-3.5" />
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div
+      class="mt-10 flex flex-col gap-3 border-t border-white/5 pt-6 font-mono text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p>© {year} oOpen · Built in the open.</p>
+      <p>
+        Website licensed under
+        <a
+          class="text-cyan-400/80 transition hover:text-cyan-300"
+          href={`${SITE.repo}/blob/master/LICENSE`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {SITE.license}
+        </a>
+      </p>
+    </div>
+  </div>
+</footer>

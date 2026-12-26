@@ -1,0 +1,79 @@
+---
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import { NAV_LINKS, SITE } from '../data/site';
+---
+
+<header class="sticky top-0 z-50 border-b border-white/5 bg-void/70 backdrop-blur-xl">
+  <div class="container-page flex h-16 items-center justify-between gap-4">
+    <Logo />
+
+    <nav class="hidden items-center gap-7 md:flex" aria-label="Main">
+      {
+        NAV_LINKS.map((link) => (
+          <a
+            href={link.href}
+            class="text-sm font-medium text-slate-300 transition hover:text-white"
+          >
+            {link.label}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <a
+        href={SITE.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hidden items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-100 transition hover:border-neon-cyan/50 hover:bg-cyan-400/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-void sm:inline-flex"
+      >
+        <Icon name="github" class="h-4 w-4" />
+        GitHub
+      </a>
+
+      <details class="mobile-menu relative md:hidden">
+        <summary
+          class="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 transition hover:border-neon-cyan/40 hover:text-white [&::-webkit-details-marker]:hidden"
+          aria-label="Open menu"
+        >
+          <Icon name="menu" class="h-5 w-5" />
+        </summary>
+        <nav
+          class="hud-panel absolute right-0 top-12 z-50 flex w-56 flex-col rounded-xl p-2 shadow-2xl"
+          aria-label="Mobile"
+        >
+          {
+            NAV_LINKS.map((link) => (
+              <a
+                href={link.href}
+                class="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/5 hover:text-white"
+              >
+                {link.label}
+              </a>
+            ))
+          }
+          <a
+            href={SITE.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mt-1 flex items-center gap-2 rounded-lg border-t border-white/5 px-3 py-2.5 text-sm font-medium text-cyan-300 transition hover:bg-white/5"
+          >
+            <Icon name="github" class="h-4 w-4" />
+            GitHub
+            <Icon name="arrow-up-right" class="ml-auto h-3.5 w-3.5" />
+          </a>
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>
+
+<script>
+  document.addEventListener('click', (event) => {
+    const target = event.target as Node;
+    document.querySelectorAll<HTMLDetailsElement>('details.mobile-menu').forEach((menu) => {
+      if (menu.open && !menu.contains(target)) menu.open = false;
+    });
+  });
+</script>

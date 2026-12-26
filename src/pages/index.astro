@@ -1,0 +1,355 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import StatusBadge from '../components/StatusBadge.astro';
+import AppCard from '../components/AppCard.astro';
+import SectionHeader from '../components/SectionHeader.astro';
+import { statusMeta } from '../lib/status';
+import { SITE } from '../data/site';
+
+const apps = (await getCollection('apps')).sort((a, b) => a.data.order - b.data.order);
+
+const principles = [
+  {
+    icon: 'code',
+    title: 'Built in the open',
+    description:
+      'Code, decisions and progress are public. Watch ideas grow from the first commit to release.',
+  },
+  {
+    icon: 'users',
+    title: 'Shaped by the community',
+    description:
+      'Feedback, ideas and contributions guide every step. Everyone is welcome in the lab.',
+  },
+  {
+    icon: 'shield',
+    title: 'Open source, always',
+    description: 'No black boxes. Inspect, learn from, fork and improve everything we make.',
+  },
+] as const;
+
+const roadmap = [
+  {
+    status: 'in-development',
+    title: 'Party Player',
+    description:
+      'The first oOpen app is currently being built. Details, features and release info are coming soon.',
+    href: '/apps/party-player/',
+    linkLabel: 'Follow progress',
+  },
+  {
+    status: 'planned',
+    title: 'First public release',
+    description:
+      'A public build, documentation and download links will be announced here once ready.',
+  },
+  {
+    status: 'exploring',
+    title: 'More open-source apps',
+    description:
+      'New ideas are on the whiteboard. Future projects will appear in the apps section as they take shape.',
+  },
+] as const;
+---
+
+<BaseLayout>
+  <!-- HERO -->
+  <section class="relative">
+    <div class="container-page pb-20 pt-16 md:pb-28 md:pt-24">
+      <div class="grid items-center gap-14 lg:grid-cols-[1.08fr_0.92fr]">
+        <div>
+          <p
+            class="inline-flex items-center gap-2.5 rounded-full border border-cyan-400/25 bg-cyan-400/5 px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-cyan-200"
+          >
+            <span class="relative flex h-1.5 w-1.5">
+              <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-300 opacity-60"></span>
+              <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-cyan-300"></span>
+            </span>
+            Open source · Built together
+          </p>
+
+          <h1
+            class="mt-6 text-5xl font-bold leading-[1.02] tracking-tight text-white sm:text-6xl md:text-7xl"
+          >
+            Open-source apps,<br />
+            <span class="text-gradient">built together.</span>
+          </h1>
+
+          <p class="mt-6 max-w-xl text-lg leading-relaxed text-slate-400">
+            oOpen is a community-driven home for open-source apps. We design, build and ship in
+            public — and everyone is invited to follow along, give feedback and shape what comes
+            next.
+          </p>
+
+          <div class="mt-8 flex flex-wrap items-center gap-3">
+            <a href="#apps" class="btn btn-primary">
+              Explore apps
+              <Icon name="arrow-right" class="h-4 w-4" />
+            </a>
+            <a
+              href={SITE.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-ghost"
+            >
+              <Icon name="github" class="h-4 w-4" />
+              Join on GitHub
+            </a>
+          </div>
+
+          <dl class="mt-10 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/5 pt-6 font-mono text-xs sm:flex sm:flex-wrap sm:gap-x-10">
+            <div>
+              <dt class="uppercase tracking-[0.2em] text-slate-500">In the lab</dt>
+              <dd class="mt-1 text-cyan-200">
+                {apps.length.toString().padStart(2, '0')} app{apps.length === 1 ? '' : 's'}
+              </dd>
+            </div>
+            <div>
+              <dt class="uppercase tracking-[0.2em] text-slate-500">Source</dt>
+              <dd class="mt-1 text-cyan-200">Public on GitHub</dd>
+            </div>
+            <div>
+              <dt class="uppercase tracking-[0.2em] text-slate-500">Community</dt>
+              <dd class="mt-1 text-cyan-200">github.com/oopen</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="relative">
+          <div class="absolute -inset-8 -z-10 rounded-full bg-cyan-500/10 blur-3xl"></div>
+
+          <div
+            class="hud-panel hud-corners rounded-2xl p-1.5 shadow-[0_0_80px_-30px_rgba(34,211,238,0.5)]"
+          >
+            <div class="rounded-[13px] border border-white/5 bg-abyss/90">
+              <div class="flex items-center gap-3 border-b border-white/5 px-4 py-3">
+                <div class="flex gap-1.5">
+                  <span class="h-2.5 w-2.5 rounded-full bg-rose-400/70"></span>
+                  <span class="h-2.5 w-2.5 rounded-full bg-amber-300/70"></span>
+                  <span class="h-2.5 w-2.5 rounded-full bg-cyan-300/70"></span>
+                </div>
+                <span class="font-mono text-[11px] text-slate-500">oopen://status</span>
+                <span
+                  class="ml-auto inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-300"
+                >
+                  <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300"></span>
+                  Live
+                </span>
+              </div>
+
+              <div class="space-y-2 p-5 font-mono text-[13px] leading-relaxed sm:p-6">
+                <p>
+                  <span class="text-slate-600">$</span>
+                  <span class="text-slate-300"> whoami</span>
+                </p>
+                <p class="text-white">
+                  oOpen <span class="text-slate-500">// community-built open-source apps</span>
+                </p>
+                <p class="pt-2">
+                  <span class="text-slate-600">$</span>
+                  <span class="text-slate-300"> ls apps/</span>
+                </p>
+                <p>
+                  <span class="text-cyan-300">party-player/</span>{' '}
+                  <span class="text-violet-300">[in development]</span>
+                </p>
+                <p class="pt-2">
+                  <span class="text-slate-600">$</span>
+                  <span class="text-slate-300"> cat mission.txt</span>
+                </p>
+                <p class="text-slate-300">
+                  Build in the open. Share everything.<span
+                    class="ml-1 inline-block h-4 w-2 translate-y-0.5 animate-blink bg-cyan-300 align-middle"
+                  ></span>
+                </p>
+              </div>
+
+              <div class="border-t border-white/5 p-4 sm:p-5">
+                <a
+                  href="/apps/party-player/"
+                  class="group flex items-center justify-between gap-4 rounded-xl border border-white/5 bg-white/[0.03] px-4 py-3 transition hover:border-cyan-400/30 hover:bg-cyan-400/5"
+                >
+                  <div>
+                    <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">
+                      Featured app
+                    </p>
+                    <p class="mt-0.5 text-sm font-semibold text-white">
+                      Party Player
+                      <span class="font-normal text-slate-500">— first build underway</span>
+                    </p>
+                  </div>
+                  <Icon
+                    name="arrow-right"
+                    class="h-4 w-4 shrink-0 text-cyan-300 transition group-hover:translate-x-1"
+                  />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="hud-panel absolute -bottom-5 -left-3 hidden animate-float-slow items-center gap-2 rounded-full px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-300 sm:flex"
+          >
+            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-violet-300"></span>
+            Building in public
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- APPS -->
+  <section id="apps" class="relative scroll-mt-24 border-t border-white/5 py-20 md:py-28">
+    <div class="container-page">
+      <div class="flex flex-wrap items-end justify-between gap-6">
+        <SectionHeader
+          index="01"
+          label="Apps"
+          title="Apps from the lab"
+          description="Every oOpen project is open source and built in public. Here's what's currently on the workbench."
+        />
+        <a
+          href={SITE.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hidden items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-cyan-300 transition hover:text-cyan-200 sm:inline-flex"
+        >
+          Browse GitHub
+          <Icon name="arrow-up-right" class="h-3.5 w-3.5" />
+        </a>
+      </div>
+
+      <div class="mt-10 grid gap-6 md:grid-cols-2">
+        {apps.map((app) => <AppCard app={app} />)}
+
+        <article
+          class="hud-panel relative flex h-full flex-col justify-between rounded-2xl border-dashed border-white/10 bg-white/[0.02] p-6 sm:p-8"
+        >
+          <div>
+            <p class="label-mono">
+              <span class="text-slate-600">//</span> Next up
+            </p>
+            <h3 class="mt-4 text-2xl font-bold tracking-tight text-white">
+              More apps on the way
+            </h3>
+            <p class="mt-3 max-w-md text-sm leading-relaxed text-slate-400">
+              New open-source experiments are taking shape in the lab. Follow the roadmap or watch
+              the repos on GitHub to see them first.
+            </p>
+            <div class="mt-6 grid grid-cols-3 gap-3" aria-hidden="true">
+              {
+                [0, 1, 2].map(() => (
+                  <div class="flex aspect-[4/3] items-center justify-center rounded-lg border border-dashed border-white/10 bg-white/[0.02] text-slate-600">
+                    <Icon name="plus" class="h-4 w-4" />
+                  </div>
+                ))
+              }
+            </div>
+          </div>
+          <div class="mt-8 flex flex-wrap items-center gap-4">
+            <a
+              href="#roadmap"
+              class="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-cyan-300 transition hover:text-cyan-200"
+            >
+              See roadmap
+              <Icon name="arrow-right" class="h-3.5 w-3.5" />
+            </a>
+            <span class="h-4 w-px bg-white/10"></span>
+            <a
+              href={SITE.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-slate-400 transition hover:text-white"
+            >
+              <Icon name="github" class="h-3.5 w-3.5" />
+              GitHub
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMMUNITY -->
+  <section id="community" class="relative scroll-mt-24 border-t border-white/5 py-20 md:py-28">
+    <div class="container-page grid gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
+      <div>
+        <SectionHeader
+          index="02"
+          label="Community"
+          title="Open by design. Built together."
+          description="oOpen isn't a product factory — it's a shared workshop. The code is public, the process is transparent and the door is always open."
+        />
+        <a
+          href={SITE.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-primary mt-8"
+        >
+          <Icon name="github" class="h-4 w-4" />
+          Join the community on GitHub
+        </a>
+      </div>
+
+      <ul class="space-y-4">
+        {
+          principles.map((principle) => (
+            <li class="hud-panel flex gap-4 rounded-xl p-5 transition duration-300 hover:border-cyan-400/25 hover:shadow-[0_0_35px_-18px_rgba(34,211,238,0.6)]">
+              <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-cyan-400/20 bg-cyan-400/10 text-cyan-300">
+                <Icon name={principle.icon} class="h-5 w-5" />
+              </span>
+              <div>
+                <h3 class="text-base font-semibold text-white">{principle.title}</h3>
+                <p class="mt-1 text-sm leading-relaxed text-slate-400">{principle.description}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section id="roadmap" class="relative scroll-mt-24 border-t border-white/5 py-20 md:py-28">
+    <div class="container-page">
+      <SectionHeader
+        index="03"
+        label="Roadmap"
+        title="What's next"
+        description="A look at what's brewing in the oOpen lab. Timelines will be shared as projects progress."
+      />
+
+      <ol
+        class="relative mt-12 space-y-6 pl-8 before:absolute before:bottom-3 before:left-[5px] before:top-3 before:w-px before:bg-linear-to-b before:from-cyan-400/50 before:via-violet-400/30 before:to-transparent"
+      >
+        {
+          roadmap.map((item) => (
+            <li class="relative">
+              <span class="absolute -left-8 top-[26px] flex h-3 w-3 items-center justify-center rounded-full border border-cyan-400/50 bg-void">
+                <span class:list={['h-1.5 w-1.5 rounded-full', statusMeta[item.status].dot]} />
+              </span>
+              <div class="hud-panel rounded-xl p-5 transition duration-300 hover:border-cyan-400/25 sm:p-6">
+                <div class="flex flex-wrap items-center gap-3">
+                  <StatusBadge status={item.status} />
+                  <h3 class="text-lg font-semibold text-white">{item.title}</h3>
+                </div>
+                <p class="mt-2 text-sm leading-relaxed text-slate-400">{item.description}</p>
+                {item.href && (
+                  <a
+                    href={item.href}
+                    class="mt-4 inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-cyan-300 transition hover:text-cyan-200"
+                  >
+                    {item.linkLabel}
+                    <Icon name="arrow-right" class="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+</BaseLayout>
