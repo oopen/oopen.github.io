@@ -6,12 +6,17 @@ description: >-
   Party Player turns a room full of phones into a shared jukebox. The host plays the music from
   one device, guests join by scanning a QR code to pick songs from their phones, and everyone
   votes to skip.
+seoTitle: Party Player — open-source party music player
+metaDescription: >-
+  Turn phones into a shared party jukebox: scan a QR code, queue songs and vote to skip. Free and
+  open source for Linux, Windows and Android.
 status: released
 category: Music
 order: 1
 featured: true
 icon: /logo.svg
 ogImage: /og/party-player.png
+ogImageAlt: Party Player — everyone picks the music at the party
 license: AGPL-3.0-or-later
 updated: 2026-12-27
 features:

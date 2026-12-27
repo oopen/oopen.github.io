@@ -8,10 +8,21 @@ import Footer from '../components/Footer.astro';
 import BackToTop from '../components/BackToTop.astro';
 import { SITE } from '../data/site';
 
+interface ArticleMeta {
+  publishedTime?: string;
+  modifiedTime?: string;
+  section?: string;
+  tags?: string[];
+  author?: string;
+}
+
 interface Props {
   title?: string;
   description?: string;
   image?: string;
+  imageAlt?: string;
+  ogType?: 'website' | 'article';
+  article?: ArticleMeta;
   noindex?: boolean;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
@@ -20,6 +31,9 @@ const {
   title,
   description = SITE.description,
   image = SITE.ogImage,
+  imageAlt = `${SITE.name} — ${SITE.tagline}`,
+  ogType = 'website',
+  article,
   noindex = false,
   jsonLd,
 } = Astro.props;
@@ -43,9 +57,22 @@ const baseGraph = [
     '@id': `${SITE.url}/#oopen`,
     name: SITE.name,
     alternateName: 'oOpen — independent developer',
-    url: SITE.github,
+    jobTitle: 'Independent developer',
+    url: SITE.url,
     image: `${SITE.url}/logo.svg`,
     sameAs: [SITE.github, SITE.repo],
+    knowsAbout: ['Open-source software', 'Music applications'],
+  },
+  {
+    '@type': 'WebPage',
+    '@id': `${canonical.toString()}#webpage`,
+    url: canonical.toString(),
+    name: pageTitle,
+    description,
+    inLanguage: 'en',
+    isPartOf: { '@id': `${SITE.url}/#website` },
+    about: { '@id': `${SITE.url}/#oopen` },
+    primaryImageOfPage: { '@type': 'ImageObject', url: ogImage.toString() },
   },
 ];
 const extraGraph = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
@@ -64,8 +91,12 @@ const analyticsCode = import.meta.env.PUBLIC_GOATCOUNTER_CODE;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    <meta
+      name="robots"
+      content={noindex ? 'noindex' : 'index,follow,max-image-preview:large'}
+    />
     {!noindex && <link rel="canonical" href={canonical} />}
-    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="sitemap" type="application/xml" href="/sitemap-index.xml" />
     <meta name="generator" content={Astro.generator} />
     <meta name="theme-color" content="#04050c" />
     <meta name="color-scheme" content="dark" />
@@ -83,21 +114,40 @@ const analyticsCode = import.meta.env.PUBLIC_GOATCOUNTER_CODE;
       href="/rss.xml"
     />
 
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={SITE.name} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={`${SITE.name} — ${SITE.tagline}`} />
+    <meta property="og:image:alt" content={imageAlt} />
     <meta property="og:locale" content="en_US" />
+    {
+      ogType === 'article' && article && (
+        <>
+          {article.publishedTime && (
+            <meta property="article:published_time" content={article.publishedTime} />
+          )}
+          {article.modifiedTime && (
+            <meta property="article:modified_time" content={article.modifiedTime} />
+          )}
+          {article.section && <meta property="article:section" content={article.section} />}
+          {article.author && <meta property="article:author" content={article.author} />}
+          {article.tags?.map((tag) => (
+            <meta property="article:tag" content={tag} />
+          ))}
+        </>
+      )
+    }
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={imageAlt} />
 
     <script is:inline>
       document.documentElement.classList.add('js');

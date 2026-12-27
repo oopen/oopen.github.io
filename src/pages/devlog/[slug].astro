@@ -21,17 +21,25 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', {
   dateStyle: 'long',
   timeZone: 'UTC',
 });
+const ogImage = post.data.ogImage ?? SITE.ogImage;
+const ogImageUrl = new URL(ogImage, SITE.url).toString();
+const publishedIso = post.data.pubDate.toISOString();
+const wordCount = post.body ? post.body.trim().split(/\s+/).length : undefined;
 
 const jsonLd = [
   {
     '@type': 'BlogPosting',
     headline: post.data.title,
     description: post.data.description,
-    datePublished: post.data.pubDate.toISOString(),
-    dateModified: post.data.pubDate.toISOString(),
+    datePublished: publishedIso,
+    dateModified: publishedIso,
     keywords: post.data.tags.join(', '),
     inLanguage: 'en',
     mainEntityOfPage: `${SITE.url}/devlog/${post.id}/`,
+    url: `${SITE.url}/devlog/${post.id}/`,
+    image: ogImageUrl,
+    articleSection: 'Devlog',
+    ...(wordCount ? { wordCount } : {}),
     author: { '@type': 'Person', name: SITE.name, url: SITE.github },
     publisher: { '@id': `${SITE.url}/#oopen` },
   },
@@ -51,7 +59,21 @@ const jsonLd = [
 ];
 ---
 
-<BaseLayout title={post.data.title} description={post.data.description} jsonLd={jsonLd}>
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  image={ogImage}
+  imageAlt={post.data.ogImageAlt ?? post.data.title}
+  ogType="article"
+  article={{
+    publishedTime: publishedIso,
+    modifiedTime: publishedIso,
+    section: 'Devlog',
+    tags: post.data.tags,
+    author: SITE.name,
+  }}
+  jsonLd={jsonLd}
+>
   <article class="container-page pt-10 md:pt-14">
     <a
       href="/devlog/"

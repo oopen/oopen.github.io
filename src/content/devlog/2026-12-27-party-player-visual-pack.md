@@ -7,6 +7,8 @@ pubDate: 2026-12-27
 tags:
   - party-player
   - update
+ogImage: /og/devlog-2026-12-27-party-player-visual-pack.png
+ogImageAlt: Party Player in pictures — a first look at the dev preview
 ---
 
 Party Player, the first app from the oOpen lab, now has a proper page on the site — and a first

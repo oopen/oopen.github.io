@@ -2,7 +2,7 @@ export const SITE = {
   name: 'oOpen',
   tagline: 'Open-source apps, built together',
   description:
-    'oOpen is the alias of an independent developer building open-source apps in public. Discover Party Player and upcoming projects.',
+    'Party Player: everyone picks the music at the party. Open-source apps built in public by oOpen, an independent developer.',
   url: 'https://oopen.github.io',
   github: 'https://github.com/oopen',
   repo: 'https://github.com/oopen/oopen.github.io',

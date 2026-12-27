@@ -66,11 +66,14 @@ tests/                        Playwright smoke, UX and accessibility tests
 ---
 name: My App
 tagline: One-line pitch.
-description: Short description shown on cards and in meta tags.
+description: Short description shown on cards.
+seoTitle: My App — short search-friendly title # optional, defaults to name
+metaDescription: 150–160 character description for search and social # optional, defaults to description
 status: in-development # in-development | beta | released | planned | exploring
 category: Optional
 icon: /logo.svg # optional visual used on cards and the app hero (SVG or raster path)
 ogImage: /og/my-app.png # optional 1200×630 social card (falls back to /og.png)
+ogImageAlt: Accessible social card description # optional
 license: AGPL-3.0-or-later # optional, shown in the app status strip
 order: 2
 featured: false
@@ -117,6 +120,8 @@ description: Short summary used on cards, meta tags and RSS.
 pubDate: 2026-12-27
 tags: [oopen, update]
 draft: false
+ogImage: /og/devlog-my-post.png # optional 1200×630 card (falls back to /og.png)
+ogImageAlt: Post title — short description # optional
 ---
 
 Markdown body.
@@ -137,6 +142,15 @@ The site has no cookies and no tracking by default. To enable privacy-friendly
 [GoatCounter](https://www.goatcounter.com/) analytics, set the `PUBLIC_GOATCOUNTER_CODE`
 environment variable at build time (for example as a repository variable passed to the build
 step); no script is loaded when it is unset.
+
+## SEO & Open Graph
+
+`BaseLayout` emits canonical URLs, robots directives, Open Graph/Twitter tags (with `article:*`
+metadata for devlog posts), and JSON-LD (`WebSite`, `Person`, `WebPage`, plus page-specific
+`SoftwareApplication`, `CollectionPage`, `Blog`/`BlogPosting` and breadcrumbs). Devlog and app
+social images live in `public/og/` (1200×630 PNG). The sitemap adds `lastmod` dates read from
+content frontmatter, and `scripts/check-links.mjs` validates titles, H1s, image alts, internal
+links and anchors on every built page.
 
 ## Deployment
 

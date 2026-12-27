@@ -13,11 +13,37 @@ const filters = statuses.map((status) => ({
   value: status,
   label: statusMeta[status as AppStatus].label,
 }));
+
+const pageDescription =
+  'Open-source apps from oOpen — built in public by an independent developer, open to feedback and contributions.';
+const jsonLd = [
+  {
+    '@type': 'CollectionPage',
+    '@id': `${SITE.url}/apps/#webpage`,
+    url: `${SITE.url}/apps/`,
+    name: 'Open-source apps — oOpen',
+    description: pageDescription,
+    inLanguage: 'en',
+    isPartOf: { '@id': `${SITE.url}/#website` },
+  },
+  {
+    '@type': 'ItemList',
+    itemListElement: apps.map((app, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: app.data.name,
+      url: `${SITE.url}/apps/${app.id}/`,
+    })),
+  },
+];
 ---
 
 <BaseLayout
-  title="Apps"
-  description="Open-source apps from oOpen — built in public by an independent developer, open to feedback and contributions."
+  title="Open-source apps"
+  description={pageDescription}
+  image="/og/apps.png"
+  imageAlt="Open-source apps from oOpen — Party Player and upcoming projects"
+  jsonLd={jsonLd}
 >
   <section class="container-page pb-16 pt-16 md:pb-20 md:pt-24">
     <p class="label-mono">// Apps</p>

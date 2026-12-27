@@ -7,6 +7,8 @@ pubDate: 2026-12-26
 tags:
   - oopen
   - announcement
+ogImage: /og/devlog-2026-12-26-welcome-to-oopen.png
+ogImageAlt: Welcome to the oOpen lab — notes from the workshop
 ---
 
 oOpen is the alias of an independent developer building open-source apps in the open, shaped by

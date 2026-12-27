@@ -184,15 +184,16 @@ test('Party Player page highlights the matching download and hides technical det
 
   const builds = downloads.locator('[data-build-name]');
   const buildCount = await builds.count();
-  expect(buildCount).toBeGreaterThanOrEqual(10);
+  expect(buildCount).toBeGreaterThanOrEqual(8);
 
   const buildNames = await builds.evaluateAll((nodes) =>
     nodes.map((node) => node.getAttribute('data-build-name') ?? ''),
   );
   const version = tag!.replace(/^v/, '');
-  expect(buildNames).toContain(`party-player-master-linux-amd64-${tag}`);
+  expect(buildNames).not.toContain(`party-player-master-linux-amd64-${tag}`);
+  expect(buildNames).not.toContain(`party-player-master-linux-arm64-${tag}`);
   expect(buildNames).toContain(`party-player-master-linux-amd64-${tag}.AppImage`);
-  expect(buildNames).toContain(`party-player-master-linux-arm64-${tag}`);
+  expect(buildNames).toContain(`party-player-master-linux-arm64-${tag}.AppImage`);
   expect(buildNames).toContain(`party-player-master-windows-x64-${tag}.exe`);
   expect(buildNames).toContain(`party-player-master-windows-arm64-${tag}.exe`);
   expect(buildNames).toContain(`party-player-master-android-arm64-${tag}.apk`);
@@ -200,6 +201,11 @@ test('Party Player page highlights the matching download and hides technical det
   expect(buildNames).toContain(`party-player-master-android-x86_64-${tag}.apk`);
   expect(buildNames).toContain(`party-player-master-android-x86-${tag}.apk`);
   expect(version.length).toBeGreaterThan(0);
+
+  const linuxGroup = downloads.locator('[data-download-group][data-platform="linux"]');
+  await expect(linuxGroup.locator('[data-build-name]')).toHaveCount(2);
+  await expect(linuxGroup.getByText('Recommended', { exact: true })).toHaveCount(2);
+  await expect(linuxGroup).toContainText('Portable AppImage');
 
   const downloadLinks = builds.locator('a[aria-label^="Download "]');
   expect(await downloadLinks.count()).toBe(buildCount);
@@ -325,7 +331,22 @@ test('Party Player page has a developer section with source and release assets',
     'href',
     /\/commit\/[0-9a-f]{40}$/,
   );
-  await expect(developers.locator('[data-release-targets] li')).toHaveCount(10);
+
+  const targets = developers.locator('[data-release-targets] li');
+  await expect(targets).toHaveCount(10);
+  const targetLinks = developers.locator('[data-release-targets] a[data-dev-target]');
+  await expect(targetLinks).toHaveCount(10);
+  const targetHrefs = await targetLinks.evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute('href') ?? ''),
+  );
+  expect(new Set(targetHrefs).size).toBe(10);
+  for (const href of targetHrefs) expect(href.startsWith(baseDownload)).toBe(true);
+  await expect(
+    developers.locator(`a[data-dev-target="party-player-master-linux-amd64-${tag}"]`),
+  ).toHaveAttribute('href', `${baseDownload}/party-player-master-linux-amd64-${tag}`);
+  await expect(
+    developers.locator(`a[data-dev-target="party-player-master-linux-arm64-${tag}"]`),
+  ).toHaveAttribute('href', `${baseDownload}/party-player-master-linux-arm64-${tag}`);
 });
 
 test('Party Player SVG logo is used across the site', async ({ page, request }) => {
@@ -343,6 +364,137 @@ test('Party Player SVG logo is used across the site', async ({ page, request }) 
   await page.goto('/apps/party-player/');
   await expect(page.locator('main img[src="/logo.svg"]').first()).toBeVisible();
   expect(await page.content()).not.toContain('/logo.png');
+});
+
+test('SEO meta tags, Open Graph and structured data are complete', async ({ page, request }) => {
+  const meta = (name: string, attr = 'name') =>
+    page.locator(`meta[${attr}="${name}"]`).getAttribute('content');
+
+  // Home
+  await page.goto('/');
+  expect(await page.title()).toBe('oOpen — Open-source apps, built together');
+  expect(await page.locator('link[rel="canonical"]').getAttribute('href')).toBe(
+    'https://oopen.github.io/',
+  );
+  expect(await meta('description')).toContain('Party Player');
+  expect(await meta('robots')).toBe('index,follow,max-image-preview:large');
+  expect(await meta('og:type', 'property')).toBe('website');
+  expect(await meta('og:image', 'property')).toBe('https://oopen.github.io/og.png');
+  expect(await meta('og:image:type', 'property')).toBe('image/png');
+  expect(await meta('og:image:width', 'property')).toBe('1200');
+  expect(await meta('og:image:height', 'property')).toBe('630');
+  expect(await meta('og:image:alt', 'property')).toContain('oOpen');
+  expect(await meta('og:url', 'property')).toBe('https://oopen.github.io/');
+  expect(await meta('twitter:card')).toBe('summary_large_image');
+  expect(await meta('twitter:image:alt')).toContain('oOpen');
+  expect(await page.locator('link[rel="sitemap"]').getAttribute('href')).toBe(
+    '/sitemap-index.xml',
+  );
+  const homeGraph = await page
+    .locator('script[type="application/ld+json"]')
+    .first()
+    .evaluate((node) => {
+      const parsed = JSON.parse(node.textContent ?? '{}') as {
+        '@graph': Array<Record<string, unknown>>;
+      };
+      return parsed['@graph'];
+    });
+  const types = homeGraph.map((item) => item['@type']);
+  expect(types).toEqual(expect.arrayContaining(['WebSite', 'Person', 'WebPage']));
+  expect(homeGraph.find((item) => item['@type'] === 'Person')?.jobTitle).toBe(
+    'Independent developer',
+  );
+
+  // App page
+  await page.goto('/apps/party-player/');
+  expect(await page.title()).toBe('Party Player — open-source party music player — oOpen');
+  expect(await meta('description')).toContain('shared party jukebox');
+  expect((await meta('description'))!.length).toBeLessThanOrEqual(170);
+  expect(await meta('og:image', 'property')).toBe(
+    'https://oopen.github.io/og/party-player.png',
+  );
+  expect(await meta('og:image:alt', 'property')).toContain('Party Player');
+  expect(await meta('twitter:image:alt')).toContain('Party Player');
+  const appSchema = await page
+    .locator('script[type="application/ld+json"]')
+    .first()
+    .evaluate((node) => {
+      const parsed = JSON.parse(node.textContent ?? '{}') as {
+        '@graph': Array<Record<string, unknown>>;
+      };
+      return parsed['@graph'].find((item) => item['@type'] === 'SoftwareApplication');
+    });
+  expect(Array.isArray(appSchema?.screenshot)).toBe(true);
+  expect((appSchema?.screenshot as string[]).length).toBeGreaterThanOrEqual(4);
+  expect((appSchema?.featureList as string[]).length).toBe(8);
+  expect(String(appSchema?.license)).toBe(
+    'https://github.com/oopen/party-player/blob/main/LICENSE',
+  );
+  expect(appSchema?.sameAs).toEqual(['https://github.com/oopen/party-player']);
+  expect(appSchema?.dateModified).toBeTruthy();
+
+  // Apps index
+  await page.goto('/apps/');
+  expect(await page.title()).toBe('Open-source apps — oOpen');
+  expect(await meta('og:image', 'property')).toBe('https://oopen.github.io/og/apps.png');
+  const appsGraph = await page
+    .locator('script[type="application/ld+json"]')
+    .first()
+    .evaluate((node) => {
+      const parsed = JSON.parse(node.textContent ?? '{}') as {
+        '@graph': Array<Record<string, unknown>>;
+      };
+      return parsed['@graph'];
+    });
+  expect(appsGraph.some((item) => item['@type'] === 'CollectionPage')).toBe(true);
+  const itemList = appsGraph.find((item) => item['@type'] === 'ItemList');
+  expect(JSON.stringify(itemList)).toContain('/apps/party-player/');
+
+  // Devlog article
+  await page.goto('/devlog/2026-12-27-party-player-visual-pack/');
+  expect(await meta('og:type', 'property')).toBe('article');
+  expect(await meta('og:image', 'property')).toBe(
+    'https://oopen.github.io/og/devlog-2026-12-27-party-player-visual-pack.png',
+  );
+  expect(await meta('og:image:alt', 'property')).toContain('Party Player');
+  expect(await meta('article:published_time', 'property')).toBe(
+    '2026-12-27T00:00:00.000Z',
+  );
+  expect(await meta('article:section', 'property')).toBe('Devlog');
+  expect(await meta('article:author', 'property')).toBe('oOpen');
+  expect(await page.locator('meta[property="article:tag"]').count()).toBe(2);
+  const postSchema = await page
+    .locator('script[type="application/ld+json"]')
+    .first()
+    .evaluate((node) => {
+      const parsed = JSON.parse(node.textContent ?? '{}') as {
+        '@graph': Array<Record<string, unknown>>;
+      };
+      return parsed['@graph'].find((item) => item['@type'] === 'BlogPosting');
+    });
+  expect(String(postSchema?.image)).toContain('/og/devlog-2026-12-27-party-player-visual-pack.png');
+  expect(typeof postSchema?.wordCount).toBe('number');
+  expect(
+    (postSchema?.author as { '@type'?: string } | undefined)?.['@type'],
+  ).toBe('Person');
+
+  // 404
+  const notFound = await request.get('/404.html');
+  const notFoundHtml = await notFound.text();
+  expect(notFoundHtml).toContain('<meta name="robots" content="noindex">');
+  expect(notFoundHtml).not.toContain('rel="canonical"');
+
+  // Sitemap lastmod values
+  const sitemapIndex = await request.get('/sitemap-index.xml');
+  expect(sitemapIndex.status()).toBe(200);
+  const sitemap = await request.get('/sitemap-0.xml');
+  const sitemapXml = await sitemap.text();
+  expect(sitemapXml).toMatch(
+    /<loc>https:\/\/oopen\.github\.io\/apps\/party-player\/<\/loc><lastmod>2026-12-27/,
+  );
+  expect(sitemapXml).toMatch(
+    /<loc>https:\/\/oopen\.github\.io\/devlog\/2026-12-26-welcome-to-oopen\/<\/loc><lastmod>2026-12-26/,
+  );
 });
 
 test('home page header marks the active section while scrolling', async ({ page }) => {

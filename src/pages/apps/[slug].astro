@@ -24,10 +24,13 @@ const {
   name,
   tagline,
   description,
+  seoTitle,
+  metaDescription,
   status,
   category,
   icon,
   ogImage,
+  ogImageAlt,
   license,
   updated,
   features,
@@ -108,9 +111,10 @@ interface DownloadBuild extends ReleaseBuild {
   archLabel: string;
   formatLabel: string;
   sizeLabel: string;
+  recommended: boolean;
 }
 
-const downloadBuilds: DownloadBuild[] = (manifest?.builds ?? []).map((build) => {
+const allBuilds: DownloadBuild[] = (manifest?.builds ?? []).map((build) => {
   const asset = release?.assets.find((item) => item.name === build.name);
   return {
     ...build,
@@ -119,10 +123,20 @@ const downloadBuilds: DownloadBuild[] = (manifest?.builds ?? []).map((build) => 
     archLabel: archLabels[build.platform]?.[build.arch] ?? build.arch,
     formatLabel: formatLabel(build),
     sizeLabel: formatBytes(build.size),
+    recommended: build.platform === 'linux' && build.kind === 'appimage',
   };
 });
 
+// Linux AppImages are the user-facing downloads; standalone Linux binaries stay in the developer section.
+const downloadBuilds = allBuilds.filter(
+  (build) => !(build.platform === 'linux' && build.kind === 'binary'),
+);
+
 const platformOrder = ['linux', 'windows', 'android', 'darwin'];
+const platformDescriptions: Record<string, string> = {
+  linux: 'Portable AppImage builds — no installation needed.',
+  android: 'Choose the build that matches your phone or emulator.',
+};
 const groupedBuilds = Array.from(new Set(downloadBuilds.map((build) => build.platform)))
   .sort((a, b) => {
     const ai = platformOrder.indexOf(a);
@@ -132,13 +146,14 @@ const groupedBuilds = Array.from(new Set(downloadBuilds.map((build) => build.pla
   .map((platform) => ({
     platform,
     label: platformLabels[platform] ?? platform,
+    description: platformDescriptions[platform],
     builds: downloadBuilds.filter((build) => build.platform === platform),
   }));
 
 const hasDownloads = groupedBuilds.length > 0;
 
 const osPlatforms = Array.from(
-  new Set(downloadBuilds.map((build) => platformLabels[build.platform] ?? build.platform)),
+  new Set(allBuilds.map((build) => platformLabels[build.platform] ?? build.platform)),
 );
 const operatingSystem = osPlatforms.length > 0 ? osPlatforms.join(', ') : 'Linux, Windows, Android';
 
@@ -166,15 +181,21 @@ const jsonLd = [
   {
     '@type': 'SoftwareApplication',
     name,
-    description,
+    description: metaDescription ?? description,
     url: `${SITE.url}/apps/${app.id}/`,
     applicationCategory: 'MultimediaApplication',
     operatingSystem,
-    license: license ?? 'AGPL-3.0-or-later',
+    license: links.repo ? `${links.repo}/blob/main/LICENSE` : (license ?? 'AGPL-3.0-or-later'),
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     image: new URL(ogImage ?? SITE.ogImage, SITE.url).toString(),
     publisher: { '@id': `${SITE.url}/#oopen` },
+    ...(features.length > 0 ? { featureList: features.map((feature) => feature.title) } : {}),
+    ...(gallery.length > 0
+      ? { screenshot: gallery.map((item) => new URL(item.src.src, SITE.url).toString()) }
+      : {}),
+    ...(links.repo ? { sameAs: [links.repo] } : {}),
+    ...(updated ? { dateModified: updated.toISOString() } : {}),
     ...(hasDownloads
       ? { softwareVersion: manifest?.version ?? releaseTag?.replace(/^v/, '') }
       : {}),
@@ -192,7 +213,13 @@ const jsonLd = [
 ];
 ---
 
-<BaseLayout title={name} description={description} image={ogImage} jsonLd={jsonLd}>
+<BaseLayout
+  title={seoTitle ?? name}
+  description={metaDescription ?? description}
+  image={ogImage}
+  imageAlt={ogImageAlt ?? `${name} — ${tagline}`}
+  jsonLd={jsonLd}
+>
   <div class="container-page pt-10">
     <nav aria-label="Breadcrumb">
       <a
@@ -420,19 +447,24 @@ const jsonLd = [
                   data-download-group
                   data-platform={group.platform}
                 >
-                  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/5 px-5 py-3.5">
-                    <div class="flex flex-wrap items-center gap-2.5">
-                      <h3 class="text-base font-semibold text-white">{group.label}</h3>
-                      <span
-                        class="hidden rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-cyan-200"
-                        data-recommended
-                      >
-                        For your device
+                  <div class="border-b border-white/5 px-5 py-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                      <div class="flex flex-wrap items-center gap-2.5">
+                        <h3 class="text-base font-semibold text-white">{group.label}</h3>
+                        <span
+                          class="hidden rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-cyan-200"
+                          data-recommended
+                        >
+                          For your device
+                        </span>
+                      </div>
+                      <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
+                        {group.builds.length} download{group.builds.length === 1 ? '' : 's'}
                       </span>
                     </div>
-                    <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
-                      {group.builds.length} download{group.builds.length === 1 ? '' : 's'}
-                    </span>
+                    {group.description && (
+                      <p class="mt-1.5 text-xs text-slate-400">{group.description}</p>
+                    )}
                   </div>
                   <ul class="divide-y divide-white/5">
                     {group.builds.map((build) => (
@@ -449,6 +481,11 @@ const jsonLd = [
                             <span class="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-300">
                               {build.formatLabel}
                             </span>
+                            {build.recommended && (
+                              <span class="rounded-full border border-violet-400/30 bg-violet-400/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-violet-200">
+                                Recommended
+                              </span>
+                            )}
                             <span class="font-mono text-[11px] text-slate-400">
                               {build.sizeLabel}
                             </span>
@@ -762,14 +799,14 @@ const jsonLd = [
                 )}
               </div>
 
-              {manifest && manifest.builds.length > 0 && (
+              {manifest && allBuilds.length > 0 && (
                 <div class="border-t border-white/5 pt-5">
                   <h3 class="label-mono">Release targets</h3>
                   <ul
                     class="mt-3 space-y-2 font-mono text-[11px] leading-relaxed text-slate-400"
                     data-release-targets
                   >
-                    {manifest.builds.map((build) => (
+                    {allBuilds.map((build) => (
                       <li class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span class="text-slate-200">
                           {build.platform}/{build.arch}
@@ -777,7 +814,15 @@ const jsonLd = [
                         <span class="text-slate-600">·</span>
                         <span>{build.kind}</span>
                         <span class="text-slate-600">·</span>
-                        <span class="break-all">{build.name}</span>
+                        <a
+                          href={build.downloadUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="break-all text-cyan-300 underline decoration-cyan-400/30 transition hover:decoration-cyan-300"
+                          data-dev-target={build.name}
+                        >
+                          {build.name}
+                        </a>
                       </li>
                     ))}
                   </ul>

@@ -1,21 +1,26 @@
 {
   "name": "oOpen — Open-source apps, built together",
   "short_name": "oOpen",
-  "description": "oOpen builds open-source apps in the open, shaped by the community.",
+  "description": "oOpen — independent developer building open-source apps in public, including Party Player.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#04050c",
   "theme_color": "#04050c",
+  "categories": ["music", "entertainment", "utilities"],
   "icons": [
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

@@ -10,10 +10,13 @@ const apps = defineCollection({
       name: z.string(),
       tagline: z.string(),
       description: z.string(),
+      seoTitle: z.string().optional(),
+      metaDescription: z.string().optional(),
       status: z.enum(APP_STATUSES),
       category: z.string().optional(),
       icon: z.string().optional(),
       ogImage: z.string().optional(),
+      ogImageAlt: z.string().optional(),
       license: z.string().optional(),
       order: z.number().default(99),
       featured: z.boolean().default(false),
@@ -61,6 +64,8 @@ const devlog = defineCollection({
     pubDate: z.coerce.date(),
     tags: z.array(z.string()).default([]),
     draft: z.boolean().default(false),
+    ogImage: z.string().optional(),
+    ogImageAlt: z.string().optional(),
   }),
 });
 
