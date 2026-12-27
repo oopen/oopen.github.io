@@ -7,13 +7,13 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'list' : 'list',
   use: {
-    baseURL: 'http://127.0.0.1:4321',
+    baseURL: 'http://127.0.0.1:4399',
     browserName: 'chromium',
     viewport: { width: 1440, height: 900 },
   },
   webServer: {
     command: 'node scripts/serve-dist.mjs',
-    url: 'http://127.0.0.1:4321',
+    url: 'http://127.0.0.1:4399',
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
   },

@@ -32,8 +32,8 @@ const jsonLd = [
     keywords: post.data.tags.join(', '),
     inLanguage: 'en',
     mainEntityOfPage: `${SITE.url}/devlog/${post.id}/`,
-    author: { '@type': 'Organization', name: SITE.name, url: SITE.github },
-    publisher: { '@id': `${SITE.url}/#organization` },
+    author: { '@type': 'Person', name: SITE.name, url: SITE.github },
+    publisher: { '@id': `${SITE.url}/#oopen` },
   },
   {
     '@type': 'BreadcrumbList',

@@ -3,13 +3,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
 import { SITE } from '../data/site';
 
-const palette = [
-  { name: 'Void', hex: '#04050C', class: 'bg-void' },
-  { name: 'Abyss', hex: '#070A16', class: 'bg-abyss' },
-  { name: 'Neon Cyan', hex: '#22D3EE', class: 'bg-neon-cyan' },
-  { name: 'Neon Violet', hex: '#A855F7', class: 'bg-neon-violet' },
-  { name: 'Neon Pink', hex: '#E879F9', class: 'bg-neon-pink' },
-  { name: 'Slate', hex: '#CBD5E1', class: 'bg-slate-300' },
+const facts = [
+  { label: 'Who', value: 'oOpen — alias of an independent developer' },
+  { label: 'What', value: 'Open-source apps, built in public' },
+  { label: 'First app', value: 'Party Player (in development)' },
+  { label: 'GitHub', value: 'github.com/oopen', href: SITE.github },
 ];
 
 const partyVisuals = [
@@ -38,142 +36,73 @@ const partyVisuals = [
 
 <BaseLayout
   title="Press kit"
-  description="Logos, icons, palette, screenshots and brand notes for oOpen and Party Player."
+  description="Facts about oOpen and downloadable Party Player screenshots for articles, videos and posts."
 >
   <section class="container-page pb-14 pt-16 md:pb-20 md:pt-24">
     <p class="label-mono">// Press kit</p>
     <h1
       class="mt-5 text-4xl font-bold leading-[1.05] tracking-tight text-white sm:text-5xl md:text-6xl"
     >
-      Brand &amp; <span class="text-gradient">media</span>
+      Press &amp; <span class="text-gradient">media</span>
     </h1>
     <p class="mt-5 max-w-2xl text-lg leading-relaxed text-slate-400">
-      Assets for writing about oOpen and Party Player. Everything here can be downloaded and used
-      to illustrate articles, videos and posts.
+      Facts about oOpen and downloadable Party Player screenshots for articles, videos and posts.
     </p>
   </section>
 
   <div class="container-page space-y-16 pb-8 md:space-y-20">
-    <!-- BRAND -->
+    <!-- ABOUT -->
     <section data-reveal>
       <div class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
         <div>
           <p class="label-mono">
             <span class="text-violet-300">01</span>
             <span class="text-slate-600">//</span>
-            Brand
+            About
           </p>
           <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Logo &amp; colours
+            About oOpen
           </h2>
         </div>
 
-        <div class="space-y-6">
-          <div class="hud-panel grid gap-6 rounded-2xl p-6 sm:grid-cols-3 sm:p-8">
-            <figure class="flex flex-col items-center text-center">
-              <div class="flex h-28 w-full items-center justify-center rounded-xl border border-white/5 bg-void/60">
-                <img
-                  src="/logo.png"
-                  alt="oOpen logo — white rounded tile with dark infinity symbol containing alpha and omega"
-                  width="96"
-                  height="96"
-                  class="h-24 w-24 rounded-[22%]"
-                />
-              </div>
-              <figcaption class="mt-3 font-mono text-[11px] text-slate-300">oOpen logo — 256×256 PNG</figcaption>
-              <a
-                href="/logo.png"
-                download
-                class="mt-2 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-300 hover:text-cyan-200"
-              >
-                <Icon name="download" class="h-3.5 w-3.5" /> Download
-              </a>
-            </figure>
-            <figure class="flex flex-col items-center text-center">
-              <div class="flex h-28 w-full items-center justify-center rounded-xl border border-white/5 bg-void/60">
-                <img
-                  src="/icon-512.png"
-                  alt="oOpen app icon, 512 pixels"
-                  width="96"
-                  height="96"
-                  class="h-24 w-24 rounded-[22%]"
-                />
-              </div>
-              <figcaption class="mt-3 font-mono text-[11px] text-slate-300">App icon — 512×512 PNG</figcaption>
-              <a
-                href="/icon-512.png"
-                download
-                class="mt-2 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-300 hover:text-cyan-200"
-              >
-                <Icon name="download" class="h-3.5 w-3.5" /> Download
-              </a>
-            </figure>
-            <figure class="flex flex-col items-center text-center">
-              <div class="flex h-28 w-full items-center justify-center overflow-hidden rounded-xl border border-white/5 bg-void/60">
-                <img
-                  src="/og.png"
-                  alt="oOpen social share card — Open-source apps. Built together."
-                  width="1200"
-                  height="630"
-                  class="h-auto w-full"
-                />
-              </div>
-              <figcaption class="mt-3 font-mono text-[11px] text-slate-300">Social card — 1200×630 PNG</figcaption>
-              <a
-                href="/og.png"
-                download
-                class="mt-2 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-300 hover:text-cyan-200"
-              >
-                <Icon name="download" class="h-3.5 w-3.5" /> Download
-              </a>
-            </figure>
-          </div>
-
-          <div class="hud-panel rounded-2xl p-6 sm:p-8">
-            <div class="flex flex-wrap items-center justify-between gap-4">
-              <h3 class="text-base font-semibold text-white">Palette</h3>
-              <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                Dark theme only
-              </span>
-            </div>
-            <ul class="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-              {
-                palette.map((color) => (
-                  <li>
-                    <span
-                      class:list={[
-                        'block h-16 rounded-xl border border-white/10',
-                        color.class,
-                      ]}
-                    />
-                    <p class="mt-2 text-sm font-medium text-white">{color.name}</p>
-                    <p class="font-mono text-[11px] text-slate-400">{color.hex}</p>
-                  </li>
-                ))
-              }
-            </ul>
-            <p class="mt-6 border-t border-white/5 pt-4 text-sm leading-relaxed text-slate-400">
-              Typography: <span class="text-slate-200">Space Grotesk</span> for headings and body,{' '}
-              <span class="text-slate-200">JetBrains Mono</span> for labels and technical details.
-              Both are open-source fonts.
-            </p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-3">
-            <a href="/press/oopen-brand-kit.zip" download class="btn btn-primary">
-              <Icon name="download" class="h-4 w-4" />
-              Download brand kit (.zip)
-            </a>
+        <div class="hud-panel space-y-5 rounded-2xl p-6 sm:p-8">
+          <p class="text-base leading-relaxed text-slate-300">
+            <strong class="font-semibold text-white">oOpen</strong> is the personal alias of an
+            independent developer who builds open-source apps in public. It is not a company or an
+            organization — just one person sharing the journey and the code.
+          </p>
+          <p class="text-sm leading-relaxed text-slate-400">
+            The personal oOpen logo and brand assets are not distributed for reuse. To refer to the
+            project, link to{' '}
             <a
-              href={SITE.repo}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn btn-ghost"
-            >
-              <Icon name="github" class="h-4 w-4" />
-              Website source
-            </a>
-          </div>
+              class="text-cyan-300 underline decoration-cyan-400/40 hover:decoration-cyan-300"
+              href="/">oopen.github.io</a
+            >, or use the Party Player screenshots below.
+          </p>
+
+          <dl class="grid gap-4 border-t border-white/5 pt-5 sm:grid-cols-2">
+            {
+              facts.map((fact) => (
+                <div>
+                  <dt class="label-mono">{fact.label}</dt>
+                  <dd class="mt-1.5 text-sm font-medium text-white">
+                    {fact.href ? (
+                      <a
+                        class="text-cyan-300 underline decoration-cyan-400/40 hover:decoration-cyan-300"
+                        href={fact.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {fact.value}
+                      </a>
+                    ) : (
+                      fact.value
+                    )}
+                  </dd>
+                </div>
+              ))
+            }
+          </dl>
         </div>
       </div>
     </section>
@@ -194,11 +123,7 @@ const partyVisuals = [
             Captured from a development build on Linux arm64. The UI and features may change
             before the first public release — please keep the preview note when you publish them.
           </p>
-          <a
-            href="/press/party-player-visuals.zip"
-            download
-            class="btn btn-primary mt-6"
-          >
+          <a href="/press/party-player-visuals.zip" download class="btn btn-primary mt-6">
             <Icon name="download" class="h-4 w-4" />
             Download visuals (.zip)
           </a>
@@ -253,15 +178,13 @@ const partyVisuals = [
           <li class="flex gap-2.5">
             <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-cyan-300"></span>
             The website source is licensed under AGPL-3.0-or-later. For questions or corrections,
-            open an issue or reach out on
+            open an issue or reach out on{' '}
             <a
               class="text-cyan-300 underline decoration-cyan-400/40 hover:decoration-cyan-300"
               href={SITE.github}
               target="_blank"
               rel="noopener noreferrer"
-            >
-              GitHub
-            </a>.
+            >GitHub</a>.
           </li>
         </ul>
       </div>

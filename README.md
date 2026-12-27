@@ -50,7 +50,7 @@ src/
     apps/[slug].astro         App detail page (overview, how it works, gallery, features, roadmap)
     devlog/index.astro        Devlog listing
     devlog/[slug].astro       Devlog article
-    press.astro               Press kit and downloadable brand/media assets
+    press.astro               Press kit and downloadable Party Player media assets
     rss.xml.ts                RSS feed for the devlog
     404.astro                 Not found page
   styles/global.css           Tailwind theme and custom utilities
@@ -114,9 +114,10 @@ Posts appear on `/devlog/`, on the home page (latest two) and in `/rss.xml`.
 
 ## Press kit
 
-`/press/` exposes downloadable logos, palette, social card and Party Player screenshots. The
-zip archives live in `public/press/`; the Party Player visuals are copies of
-`public/images/apps/party-player/` and `src/assets/apps/party-player/`.
+`/press/` shares facts about oOpen (the alias of an independent developer, not an organization)
+and downloadable Party Player screenshots. The personal oOpen logo and brand assets are not
+distributed as press assets. The zip archive lives in `public/press/`; the Party Player visuals
+are copies of `public/images/apps/party-player/` and `src/assets/apps/party-player/`.
 
 ## Analytics (optional)
 

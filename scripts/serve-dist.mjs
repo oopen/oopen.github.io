@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = path.resolve('dist');
-const port = Number(process.env.PORT ?? 4321);
+const port = Number(process.env.PORT ?? 4399);
 const host = '127.0.0.1';
 
 const types = {

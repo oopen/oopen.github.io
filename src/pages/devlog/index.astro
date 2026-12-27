@@ -19,13 +19,13 @@ const jsonLd = {
   url: `${SITE.url}/devlog/`,
   description: 'Notes and progress updates from the oOpen lab.',
   inLanguage: 'en',
-  publisher: { '@id': `${SITE.url}/#organization` },
+  publisher: { '@id': `${SITE.url}/#oopen` },
 };
 ---
 
 <BaseLayout
   title="Devlog"
-  description="Notes and progress updates from the oOpen lab: previews, releases and what we're building next."
+  description="Notes and progress updates from the oOpen workshop: previews, releases and what's next."
   jsonLd={jsonLd}
 >
   <section class="container-page pb-14 pt-16 md:pb-20 md:pt-24">
@@ -38,7 +38,7 @@ const jsonLd = {
           Notes from the <span class="text-gradient">lab</span>
         </h1>
         <p class="mt-5 max-w-2xl text-lg leading-relaxed text-slate-400">
-          Short updates from the oOpen workshop — previews, releases and what we're building next.
+          Short updates from the oOpen workshop — previews, releases and what's next.
         </p>
       </div>
       <a href="/rss.xml" class="btn btn-ghost">

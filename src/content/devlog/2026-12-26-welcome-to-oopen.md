@@ -1,22 +1,22 @@
 ---
 title: "Welcome to the oOpen lab"
 description: >-
-  oOpen now has a home on the web: a dark, cyber community space to follow our open-source apps
-  as they are built in public.
+  oOpen now has a home on the web: a dark, cyber space to follow open-source apps as they are
+  built in public.
 pubDate: 2026-12-26
 tags:
   - oopen
   - announcement
 ---
 
-oOpen builds open-source apps in the open, shaped by the community. This site is the new home
-for that work.
+oOpen is the alias of an independent developer building open-source apps in the open, shaped by
+feedback and contributions. This site is the new home for that work.
 
 ## What's here
 
 - **Apps** — one page per project, with features, how it works, screenshots and a public
   roadmap.
-- **Community** — the principles behind oOpen: public code, transparent progress and an open
+- **Open source** — the principles behind oOpen: public code, transparent progress and an open
   door for feedback.
 - **Devlog** — short notes whenever something ships or changes, also available as an
   [RSS feed](/rss.xml).
