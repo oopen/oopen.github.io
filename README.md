@@ -94,6 +94,15 @@ Empty optional sections (`features`, `howItWorks`, `gallery`, `roadmap`) are hid
 "coming soon" placeholders until they are filled. A public `repo` link also enables the
 "Source code" and "Contribute" buttons.
 
+## Release downloads
+
+When an app defines `links.repo` pointing to a GitHub repository, the build fetches the latest
+release and its manifest (`party-player-<tag>-release.json`) to display the version and
+publication date, a **Download <tag>** button, a Downloads section grouped by platform with
+sizes, SHA-256 hashes, checksums/SBOM links, and `softwareVersion`/`downloadUrl` in JSON-LD. If
+the GitHub API or the manifest is unavailable at build time, the page falls back to the static
+content (`links.download` still renders a release link) without failing the build.
+
 ## Writing a devlog post
 
 Create `src/content/devlog/YYYY-MM-DD-slug.md`:

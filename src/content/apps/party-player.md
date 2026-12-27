@@ -6,7 +6,7 @@ description: >-
   Party Player turns a room full of phones into a fair, democratic party jukebox. Guests scan a
   QR code to search and queue tracks from their phones, everyone votes to skip, and the host's
   Master app plays the music with fair rounds, automatic mixing and a read-only TV/party screen.
-status: in-development
+status: released
 category: Music
 order: 1
 featured: true
@@ -61,22 +61,22 @@ howItWorks:
       Open the read-only party screen on a TV or second display. It shows what is playing, the
       waveform and progress, upcoming rounds and the QR code for new guests.
 roadmap:
-  - title: Linux arm64 developer preview
-    status: in-development
+  - title: v0.1.0 — first public release
+    status: released
     description: >-
-      A working desktop Master on Linux arm64 with the browser-based guest app and read-only
-      party/TV screen. The core party flow is usable end-to-end on a local network.
-  - title: First public release
+      Published on GitHub with builds for Linux (amd64 and arm64, binary and AppImage), Windows
+      (x64 and arm64) and Android (arm64-v8a, armeabi-v7a, x86_64 and x86), plus SHA-256
+      checksums and a CycloneDX SBOM.
+  - title: macOS / Apple builds
     status: planned
     description: >-
-      A tagged public release with AGPL-3.0-or-later licensing, third-party notices, install and
-      run documentation, and versioned downloads produced by GitHub Actions.
-  - title: Multi-platform builds
-    status: planned
-    description: >-
-      Release automation for Linux x86_64 and arm64, Windows x86_64, macOS Intel and Apple
-      Silicon, and Android APK/AAB, with checksums and SBOMs. iOS is left open to community
+      Apple platforms are not available for now. macOS builds are left open to community
       contributors.
+  - title: Future releases
+    status: planned
+    description: >-
+      Ongoing fixes, packaging improvements and new party features. Watch the repository releases
+      for updates.
 gallery:
   - src: ../../assets/apps/party-player/01-master-console.webp
     caption: Master console — search, Now Playing, round-based Up next and invite QR
@@ -102,12 +102,17 @@ gallery:
     alt: >-
       Mobile guest now-playing sheet showing track artwork, waveform, playback progress and an
       open skip vote with vote counts and Skip/Keep controls.
-links: {}
+links:
+  repo: https://github.com/oOpen/party-player
+  download: https://github.com/oOpen/party-player/releases/tag/v0.1.0
 ---
 
 Party Player is an open-source, local-first party music player built with Tauri and Rust for
 desktop and Android. Music plays from the host device, while everyone else joins from their
 phone's browser.
 
-It is currently in active development: the core party flow is usable end-to-end on a local
-network in a Linux arm64 developer preview, and the first public release is on the way.
+**v0.1.0 is out.** Downloads are available for Linux (amd64 and arm64, binary and AppImage),
+Windows (x64 and arm64) and Android (arm64-v8a, armeabi-v7a, x86_64 and x86 APKs) — each listed
+with its size and SHA-256 hash below. Every build is also published on the
+[GitHub release](https://github.com/oOpen/party-player/releases/tag/v0.1.0) with checksums and
+an SBOM. Apple platforms (macOS and iOS) are not available for now.

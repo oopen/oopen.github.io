@@ -149,6 +149,83 @@ test('unknown routes return the custom 404 page', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Signal lost' })).toBeVisible();
 });
 
+test('Party Player page shows the latest release and direct downloads', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/apps/party-player/');
+
+  const statusStrip = page.locator('[data-release-tag]');
+  const tag = await statusStrip.getAttribute('data-release-tag');
+  expect(tag).toMatch(/^v\d+\.\d+\.\d+/);
+  await expect(statusStrip).toContainText(tag!);
+  await expect(page.getByRole('link', { name: `Download ${tag}`, exact: true })).toBeVisible();
+
+  const downloads = page.locator('#downloads');
+  await expect(downloads).toBeVisible();
+  for (const label of ['Linux', 'Windows', 'Android']) {
+    await expect(downloads.getByRole('heading', { name: label, exact: true })).toBeVisible();
+  }
+
+  const builds = downloads.locator('[data-build-name]');
+  const buildCount = await builds.count();
+  expect(buildCount).toBeGreaterThanOrEqual(10);
+
+  const buildNames = await builds.evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute('data-build-name') ?? ''),
+  );
+  const version = tag!.replace(/^v/, '');
+  expect(buildNames).toContain(`party-player-master-linux-amd64-${tag}`);
+  expect(buildNames).toContain(`party-player-master-linux-amd64-${tag}.AppImage`);
+  expect(buildNames).toContain(`party-player-master-linux-arm64-${tag}`);
+  expect(buildNames).toContain(`party-player-master-windows-x64-${tag}.exe`);
+  expect(buildNames).toContain(`party-player-master-windows-arm64-${tag}.exe`);
+  expect(buildNames).toContain(`party-player-master-android-arm64-${tag}.apk`);
+  expect(buildNames).toContain(`party-player-master-android-armv7-${tag}.apk`);
+  expect(buildNames).toContain(`party-player-master-android-x86_64-${tag}.apk`);
+  expect(buildNames).toContain(`party-player-master-android-x86-${tag}.apk`);
+  expect(version.length).toBeGreaterThan(0);
+
+  const hashes = await builds.evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute('data-build-sha256') ?? ''),
+  );
+  expect(hashes.every((hash) => /^[a-f0-9]{64}$/.test(hash))).toBe(true);
+
+  const downloadLinks = builds.locator('a[download], a[aria-label^="Download "]');
+  expect(await downloadLinks.count()).toBe(buildCount);
+  const hrefs = await downloads.locator('a[href*="/releases/download/"]').evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute('href') ?? ''),
+  );
+  const releaseDownloadPrefix = `https://github.com/oopen/party-player/releases/download/${tag}/`;
+  for (const href of hrefs) expect(href.startsWith(releaseDownloadPrefix)).toBe(true);
+  expect(hrefs.some((href) => href.endsWith(`SHA256SUMS-${tag}`))).toBe(true);
+  expect(hrefs.some((href) => href.endsWith(`sbom-${tag}.cdx.json`))).toBe(true);
+  expect(hrefs.length).toBeGreaterThanOrEqual(buildCount + 2);
+
+  await expect(downloads.getByRole('link', { name: 'Release page' })).toHaveAttribute(
+    'href',
+    /\/releases\/tag\//,
+  );
+
+  // SHA-256 is available in a collapsible details block and matches the build metadata.
+  const firstBuild = builds.first();
+  const firstHash = await firstBuild.getAttribute('data-build-sha256');
+  await firstBuild.locator('summary').click();
+  await expect(firstBuild.locator('code')).toHaveText(firstHash!);
+
+  // Structured data exposes the app version and download URL.
+  const softwareApp = await page
+    .locator('script[type="application/ld+json"]')
+    .first()
+    .evaluate((node) => {
+      const parsed = JSON.parse(node.textContent ?? '{}') as {
+        '@graph': Array<Record<string, unknown>>;
+      };
+      return parsed['@graph'].find((item) => item['@type'] === 'SoftwareApplication');
+    });
+  expect(softwareApp?.softwareVersion).toBe(version);
+  expect(String(softwareApp?.downloadUrl)).toContain('/releases/');
+  expect(String(softwareApp?.operatingSystem)).toMatch(/Linux/);
+});
+
 test('home page header marks the active section while scrolling', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
