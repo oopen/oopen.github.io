@@ -149,7 +149,9 @@ test('unknown routes return the custom 404 page', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Signal lost' })).toBeVisible();
 });
 
-test('Party Player page shows the latest release and direct downloads', async ({ page }) => {
+test('Party Player page highlights the matching download and hides technical details', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/apps/party-player/');
 
@@ -157,10 +159,25 @@ test('Party Player page shows the latest release and direct downloads', async ({
   const tag = await statusStrip.getAttribute('data-release-tag');
   expect(tag).toMatch(/^v\d+\.\d+\.\d+/);
   await expect(statusStrip).toContainText(tag!);
-  await expect(page.getByRole('link', { name: `Download ${tag}`, exact: true })).toBeVisible();
+
+  const downloadCta = page.locator('[data-release-download]');
+  await expect(downloadCta).toContainText(`Download ${tag}`);
+  await expect(downloadCta).toHaveAttribute('href', '#downloads');
+  await expect(page.locator('[data-how-it-works]')).toHaveAttribute('href', '#how-it-works');
 
   const downloads = page.locator('#downloads');
   await expect(downloads).toBeVisible();
+
+  // Linux Chromium is auto-detected: only Linux is shown and marked for this device.
+  await expect(downloads.getByRole('button', { name: 'Linux', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(downloads.locator('[data-download-detected]')).toContainText('Linux');
+  await expect(downloads.locator('[data-download-group]:visible')).toHaveCount(1);
+  await expect(downloads.locator('[data-download-group]:visible [data-recommended]')).toBeVisible();
+
+  await downloads.getByRole('button', { name: 'All platforms' }).click();
   for (const label of ['Linux', 'Windows', 'Android']) {
     await expect(downloads.getByRole('heading', { name: label, exact: true })).toBeVisible();
   }
@@ -184,32 +201,20 @@ test('Party Player page shows the latest release and direct downloads', async ({
   expect(buildNames).toContain(`party-player-master-android-x86-${tag}.apk`);
   expect(version.length).toBeGreaterThan(0);
 
-  const hashes = await builds.evaluateAll((nodes) =>
-    nodes.map((node) => node.getAttribute('data-build-sha256') ?? ''),
-  );
-  expect(hashes.every((hash) => /^[a-f0-9]{64}$/.test(hash))).toBe(true);
-
-  const downloadLinks = builds.locator('a[download], a[aria-label^="Download "]');
+  const downloadLinks = builds.locator('a[aria-label^="Download "]');
   expect(await downloadLinks.count()).toBe(buildCount);
-  const hrefs = await downloads.locator('a[href*="/releases/download/"]').evaluateAll((nodes) =>
+  const hrefs = await downloadLinks.evaluateAll((nodes) =>
     nodes.map((node) => node.getAttribute('href') ?? ''),
   );
   const releaseDownloadPrefix = `https://github.com/oopen/party-player/releases/download/${tag}/`;
   for (const href of hrefs) expect(href.startsWith(releaseDownloadPrefix)).toBe(true);
-  expect(hrefs.some((href) => href.endsWith(`SHA256SUMS-${tag}`))).toBe(true);
-  expect(hrefs.some((href) => href.endsWith(`sbom-${tag}.cdx.json`))).toBe(true);
-  expect(hrefs.length).toBeGreaterThanOrEqual(buildCount + 2);
+  expect(new Set(hrefs).size).toBe(buildCount);
+  expect(hrefs.some((href) => /SHA256SUMS|sbom|\.json$/i.test(href))).toBe(false);
 
-  await expect(downloads.getByRole('link', { name: 'Release page' })).toHaveAttribute(
-    'href',
-    /\/releases\/tag\//,
-  );
-
-  // SHA-256 is available in a collapsible details block and matches the build metadata.
-  const firstBuild = builds.first();
-  const firstHash = await firstBuild.getAttribute('data-build-sha256');
-  await firstBuild.locator('summary').click();
-  await expect(firstBuild.locator('code')).toHaveText(firstHash!);
+  // The user-facing downloads block stays free of developer details.
+  const downloadText = await downloads.innerText();
+  expect(downloadText).not.toMatch(/SHA-?256|SHA256SUMS|SBOM|checksum|party-player-master-/i);
+  expect(await downloads.locator('code, details').count()).toBe(0);
 
   // Structured data exposes the app version and download URL.
   const softwareApp = await page
@@ -223,7 +228,121 @@ test('Party Player page shows the latest release and direct downloads', async ({
     });
   expect(softwareApp?.softwareVersion).toBe(version);
   expect(String(softwareApp?.downloadUrl)).toContain('/releases/');
-  expect(String(softwareApp?.operatingSystem)).toMatch(/Linux/);
+  expect(String(softwareApp?.operatingSystem)).toBe('Linux, Windows, Android');
+});
+
+test('downloads auto-select the detected platform', async ({ browser }) => {
+  const cases = [
+    {
+      name: 'Windows',
+      platform: 'windows',
+      userAgent:
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    },
+    {
+      name: 'Android',
+      platform: 'android',
+      userAgent:
+        'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+    },
+  ];
+
+  for (const item of cases) {
+    const context = await browser.newContext({ userAgent: item.userAgent });
+    const page = await context.newPage();
+    await page.goto('/apps/party-player/');
+    const downloads = page.locator('#downloads');
+
+    await expect(
+      downloads.getByRole('button', { name: item.name, exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(downloads.locator('[data-download-detected]')).toContainText(item.name);
+    await expect(downloads.locator('[data-download-group]:visible')).toHaveCount(1);
+    await expect(downloads.locator('[data-download-group]:visible')).toHaveAttribute(
+      'data-platform',
+      item.platform,
+    );
+    await expect(
+      downloads.locator('[data-download-group]:visible [data-recommended]'),
+    ).toBeVisible();
+
+    await downloads.getByRole('button', { name: 'All platforms' }).click();
+    await expect(downloads.locator('[data-download-group]:visible')).toHaveCount(3);
+    await context.close();
+  }
+
+  // Apple platforms are not available yet: all platforms are shown with a notice.
+  const mac = await browser.newContext({
+    userAgent:
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  });
+  const macPage = await mac.newPage();
+  await macPage.goto('/apps/party-player/');
+  const macDownloads = macPage.locator('#downloads');
+  await expect(macDownloads.locator('[data-download-group]:visible')).toHaveCount(3);
+  await expect(macDownloads.locator('[data-download-detected]')).toContainText('not available yet');
+  await mac.close();
+});
+
+test('Party Player page has a developer section with source and release assets', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/apps/party-player/');
+  const tag = await page.locator('[data-release-tag]').getAttribute('data-release-tag');
+
+  const developers = page.locator('#developers');
+  await expect(developers).toBeVisible();
+  await expect(developers.getByRole('link', { name: 'Repository' })).toHaveAttribute(
+    'href',
+    'https://github.com/oopen/party-player',
+  );
+  await expect(developers.getByRole('link', { name: `Release ${tag}` })).toHaveAttribute(
+    'href',
+    /\/releases\/tag\//,
+  );
+  await expect(developers.getByRole('link', { name: 'Issues' })).toHaveAttribute(
+    'href',
+    'https://github.com/oopen/party-player/issues',
+  );
+  await expect(developers.getByRole('link', { name: 'License' })).toHaveAttribute(
+    'href',
+    /\/blob\/main\/LICENSE$/,
+  );
+
+  const baseDownload = `https://github.com/oopen/party-player/releases/download/${tag}`;
+  await expect(
+    developers.getByRole('link', { name: `party-player-${tag}-release.json` }),
+  ).toHaveAttribute('href', `${baseDownload}/party-player-${tag}-release.json`);
+  await expect(
+    developers.getByRole('link', { name: `SHA256SUMS-${tag}`, exact: true }),
+  ).toHaveAttribute('href', `${baseDownload}/SHA256SUMS-${tag}`);
+  await expect(
+    developers.getByRole('link', { name: `sbom-${tag}.cdx.json`, exact: true }),
+  ).toHaveAttribute('href', `${baseDownload}/sbom-${tag}.cdx.json`);
+
+  await expect(developers.getByRole('link', { name: /^[0-9a-f]{7}$/ })).toHaveAttribute(
+    'href',
+    /\/commit\/[0-9a-f]{40}$/,
+  );
+  await expect(developers.locator('[data-release-targets] li')).toHaveCount(10);
+});
+
+test('Party Player SVG logo is used across the site', async ({ page, request }) => {
+  for (const path of ['/logo.svg', '/favicon.svg']) {
+    const response = await request.get(path);
+    expect(response.status()).toBe(200);
+  }
+
+  await page.goto('/');
+  await expect(page.locator('header img[src="/logo.svg"]')).toBeVisible();
+  await expect(page.locator('footer img[src="/logo.svg"]')).toBeVisible();
+  await expect(page.locator('link[rel="icon"][href="/favicon.svg"]')).toHaveCount(1);
+  expect(await page.content()).not.toContain('/logo.png');
+
+  await page.goto('/apps/party-player/');
+  await expect(page.locator('main img[src="/logo.svg"]').first()).toBeVisible();
+  expect(await page.content()).not.toContain('/logo.png');
 });
 
 test('home page header marks the active section while scrolling', async ({ page }) => {

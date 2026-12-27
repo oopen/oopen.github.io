@@ -69,7 +69,7 @@ tagline: One-line pitch.
 description: Short description shown on cards and in meta tags.
 status: in-development # in-development | beta | released | planned | exploring
 category: Optional
-icon: ../../assets/apps/my-app/icon.png # optional visual on cards and the app hero
+icon: /logo.svg # optional visual used on cards and the app hero (SVG or raster path)
 ogImage: /og/my-app.png # optional 1200×630 social card (falls back to /og.png)
 license: AGPL-3.0-or-later # optional, shown in the app status strip
 order: 2
@@ -98,10 +98,13 @@ Empty optional sections (`features`, `howItWorks`, `gallery`, `roadmap`) are hid
 
 When an app defines `links.repo` pointing to a GitHub repository, the build fetches the latest
 release and its manifest (`party-player-<tag>-release.json`) to display the version and
-publication date, a **Download <tag>** button, a Downloads section grouped by platform with
-sizes, SHA-256 hashes, checksums/SBOM links, and `softwareVersion`/`downloadUrl` in JSON-LD. If
-the GitHub API or the manifest is unavailable at build time, the page falls back to the static
-content (`links.download` still renders a release link) without failing the build.
+publication date, a **Download <tag>** button that scrolls to the `#downloads` section, and a
+user-facing Downloads section grouped by platform with direct download links and automatic
+platform detection (with an "All platforms" switch). A **For developers** section at the bottom
+of the page lists the repository, releases, issues, license, manifest, `SHA256SUMS`, SBOM and
+release targets. JSON-LD exposes `softwareVersion`/`downloadUrl`. If the GitHub API or the
+manifest is unavailable at build time, the page falls back to the static content
+(`links.download` still renders a release link) without failing the build.
 
 ## Writing a devlog post
 

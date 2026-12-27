@@ -110,6 +110,9 @@
   .btn-ghost {
     @apply border border-white/10 bg-white/5 text-slate-100 hover:border-neon-cyan/50 hover:bg-cyan-400/10 hover:text-white;
   }
+  .btn-sm {
+    @apply px-4 py-2.5 text-xs;
+  }
   .cyber-grid {
     background-image:
       linear-gradient(to right, rgb(148 163 184 / 0.07) 1px, transparent 1px),

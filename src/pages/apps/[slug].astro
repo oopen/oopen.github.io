@@ -6,7 +6,7 @@ import StatusBadge from '../../components/StatusBadge.astro';
 import AppVisual from '../../components/AppVisual.astro';
 import Gallery from '../../components/Gallery.astro';
 import { statusMeta } from '../../lib/status';
-import { fetchRepoStats, fetchLatestRelease, type ReleaseBuild } from '../../lib/github';
+import { fetchLatestRelease, type ReleaseBuild } from '../../lib/github';
 import { SITE } from '../../data/site';
 
 export async function getStaticPaths() {
@@ -44,10 +44,7 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 
-const [repoStats, release] = await Promise.all([
-  links.repo ? fetchRepoStats(links.repo) : Promise.resolve(null),
-  links.repo ? fetchLatestRelease(links.repo) : Promise.resolve(null),
-]);
+const release = links.repo ? await fetchLatestRelease(links.repo) : null;
 
 const manifest = release?.manifest ?? null;
 const releaseTag = manifest?.tag ?? release?.tag ?? null;
@@ -57,18 +54,22 @@ const parsedReleaseDate = releaseDateRaw ? new Date(releaseDateRaw) : null;
 const releaseDate =
   parsedReleaseDate && !Number.isNaN(parsedReleaseDate.getTime()) ? parsedReleaseDate : null;
 
+const manifestAsset = release
+  ? (release.assets.find((asset) => asset.name === `party-player-${release.tag}-release.json`) ??
+    release.assets.find((asset) => /^party-player-.+-release\.json$/.test(asset.name)))
+  : undefined;
+const checksumsAsset = manifest?.checksumsFile
+  ? release?.assets.find((asset) => asset.name === manifest.checksumsFile)
+  : undefined;
+const sbomAsset = manifest?.sbomFile
+  ? release?.assets.find((asset) => asset.name === manifest.sbomFile)
+  : undefined;
+
 function formatBytes(bytes: number): string {
   if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
   if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
   if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${bytes} B`;
-}
-
-function kindLabel(build: ReleaseBuild): string {
-  if (build.kind === 'appimage') return 'AppImage';
-  if (build.kind === 'apk') return 'APK';
-  if (build.kind === 'binary') return build.platform === 'windows' ? 'Installer' : 'Binary';
-  return build.kind;
 }
 
 const platformLabels: Record<string, string> = {
@@ -78,9 +79,34 @@ const platformLabels: Record<string, string> = {
   darwin: 'macOS',
 };
 
+const archLabels: Record<string, Record<string, string>> = {
+  linux: {
+    amd64: 'Intel / AMD (64-bit)',
+    arm64: 'ARM64 (Raspberry Pi, ARM laptops)',
+  },
+  windows: {
+    x64: 'Intel / AMD (64-bit)',
+    arm64: 'Windows on ARM',
+  },
+  android: {
+    'arm64-v8a': 'Most modern phones',
+    'armeabi-v7a': 'Older 32-bit phones',
+    x86_64: '64-bit emulators',
+    x86: '32-bit emulators',
+  },
+};
+
+function formatLabel(build: ReleaseBuild): string {
+  if (build.kind === 'appimage') return 'AppImage';
+  if (build.kind === 'apk') return 'APK';
+  if (build.kind === 'binary') return build.platform === 'windows' ? 'Installer' : 'Standalone app';
+  return build.kind;
+}
+
 interface DownloadBuild extends ReleaseBuild {
   downloadUrl: string;
-  kindLabel: string;
+  archLabel: string;
+  formatLabel: string;
   sizeLabel: string;
 }
 
@@ -88,8 +114,10 @@ const downloadBuilds: DownloadBuild[] = (manifest?.builds ?? []).map((build) => 
   const asset = release?.assets.find((item) => item.name === build.name);
   return {
     ...build,
-    downloadUrl: build.url ?? asset?.browserDownloadUrl ?? release?.htmlUrl ?? links.download ?? '#',
-    kindLabel: kindLabel(build),
+    downloadUrl:
+      build.url ?? asset?.browserDownloadUrl ?? release?.htmlUrl ?? links.download ?? '#',
+    archLabel: archLabels[build.platform]?.[build.arch] ?? build.arch,
+    formatLabel: formatLabel(build),
     sizeLabel: formatBytes(build.size),
   };
 });
@@ -107,12 +135,6 @@ const groupedBuilds = Array.from(new Set(downloadBuilds.map((build) => build.pla
     builds: downloadBuilds.filter((build) => build.platform === platform),
   }));
 
-const checksumsAsset = manifest?.checksumsFile
-  ? release?.assets.find((asset) => asset.name === manifest.checksumsFile)
-  : undefined;
-const sbomAsset = manifest?.sbomFile
-  ? release?.assets.find((asset) => asset.name === manifest.sbomFile)
-  : undefined;
 const hasDownloads = groupedBuilds.length > 0;
 
 const osPlatforms = Array.from(
@@ -128,6 +150,7 @@ const howIndex = howItWorks.length > 0 ? nextIndex() : null;
 const galleryIndex = gallery.length > 0 ? nextIndex() : null;
 const featuresIndex = nextIndex();
 const roadmapIndex = nextIndex();
+const developerIndex = links.repo || release ? nextIndex() : null;
 
 const tocItems = [
   { href: '#overview', label: 'Overview', show: true },
@@ -136,6 +159,7 @@ const tocItems = [
   { href: '#gallery', label: 'Gallery', show: gallery.length > 0 },
   { href: '#features', label: 'Features', show: true },
   { href: '#roadmap', label: 'Roadmap', show: true },
+  { href: '#developers', label: 'Developers', show: developerIndex !== null },
 ].filter((item) => item.show);
 
 const jsonLd = [
@@ -207,7 +231,12 @@ const jsonLd = [
 
         <div class="mt-8 flex flex-wrap gap-3">
           {
-            releaseTag && releaseUrl ? (
+            releaseTag && hasDownloads ? (
+              <a href="#downloads" class="btn btn-primary" data-release-download>
+                <Icon name="download" class="h-4 w-4" />
+                Download {releaseTag}
+              </a>
+            ) : releaseTag && releaseUrl ? (
               <a
                 href={releaseUrl}
                 target="_blank"
@@ -231,69 +260,14 @@ const jsonLd = [
             )
           }
           {
-            links.repo && (
-              <a href={links.repo} target="_blank" rel="noopener noreferrer" class="btn btn-ghost">
-                <Icon name="code" class="h-4 w-4" />
-                Source code
-              </a>
-            )
-          }
-          {
-            links.repo && (
-              <a
-                href={`${links.repo}/issues`}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-ghost"
-              >
-                <Icon name="users" class="h-4 w-4" />
-                Contribute
-              </a>
-            )
-          }
-          {
-            links.website && (
-              <a
-                href={links.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-ghost"
-              >
-                <Icon name="arrow-up-right" class="h-4 w-4" />
-                Website
-              </a>
-            )
-          }
-          {
-            !releaseTag && links.download && (
-              <a
-                href={links.download}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-ghost"
-              >
-                <Icon name="download" class="h-4 w-4" />
-                View release
+            howItWorks.length > 0 && (
+              <a href="#how-it-works" class="btn btn-ghost" data-how-it-works>
+                <Icon name="arrow-down" class="h-4 w-4" />
+                How it works
               </a>
             )
           }
         </div>
-
-        {
-          repoStats && links.repo && (
-            <a
-              href={links.repo}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="mt-5 inline-flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-slate-400 transition hover:text-cyan-300"
-            >
-              <Icon name="github" class="h-3.5 w-3.5" />
-              <span>{repoStats.stars} stars</span>
-              <span class="text-slate-600">·</span>
-              <span>latest push {dateFormatter.format(new Date(repoStats.pushedAt))}</span>
-            </a>
-          )
-        }
       </div>
 
       <div class="relative">
@@ -403,52 +377,61 @@ const jsonLd = [
                 Download {releaseTag}
               </h2>
               <p class="mt-4 text-sm leading-relaxed text-slate-400">
-                Direct downloads for every published build. Verify each file against its SHA-256
-                hash after downloading.
+                Choose the download that matches your device. Files come straight from the
+                official GitHub release.
               </p>
 
-              <div class="mt-6 flex flex-wrap gap-2">
-                {checksumsAsset && (
-                  <a
-                    href={checksumsAsset.browserDownloadUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[10px] text-slate-300 transition hover:border-cyan-400/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
-                  >
-                    <Icon name="shield" class="h-3.5 w-3.5 text-cyan-300" />
-                    {manifest.checksumsFile}
-                  </a>
-                )}
-                {sbomAsset && (
-                  <a
-                    href={sbomAsset.browserDownloadUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[10px] text-slate-300 transition hover:border-cyan-400/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
-                  >
-                    <Icon name="code" class="h-3.5 w-3.5 text-cyan-300" />
-                    {manifest.sbomFile}
-                  </a>
-                )}
-                <a
-                  href={release.htmlUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[10px] text-slate-300 transition hover:border-cyan-400/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+              <div
+                class="hidden flex-wrap gap-2"
+                role="group"
+                aria-label="Filter downloads by platform"
+                data-download-filters-wrap
+              >
+                <button
+                  type="button"
+                  class="app-filter-btn rounded-full border px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                  data-download-filter="all"
+                  aria-pressed="true"
                 >
-                  <Icon name="github" class="h-3.5 w-3.5 text-cyan-300" />
-                  Release page
-                </a>
+                  All platforms
+                </button>
+                {groupedBuilds.map((group) => (
+                  <button
+                    type="button"
+                    class="app-filter-btn rounded-full border px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                    data-download-filter={group.platform}
+                    aria-pressed="false"
+                  >
+                    {group.label}
+                  </button>
+                ))}
               </div>
+              <p
+                class="mt-4 hidden font-mono text-[10px] uppercase tracking-[0.16em] text-cyan-300/80"
+                data-download-detected
+              >
+              </p>
             </div>
 
             <div class="space-y-4">
               {groupedBuilds.map((group) => (
-                <div class="hud-panel overflow-hidden rounded-2xl" data-platform={group.platform}>
-                  <div class="flex items-center justify-between gap-3 border-b border-white/5 px-5 py-3.5">
-                    <h3 class="text-base font-semibold text-white">{group.label}</h3>
+                <div
+                  class="hud-panel overflow-hidden rounded-2xl"
+                  data-download-group
+                  data-platform={group.platform}
+                >
+                  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/5 px-5 py-3.5">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                      <h3 class="text-base font-semibold text-white">{group.label}</h3>
+                      <span
+                        class="hidden rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-cyan-200"
+                        data-recommended
+                      >
+                        For your device
+                      </span>
+                    </div>
                     <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
-                      {group.builds.length} build{group.builds.length === 1 ? '' : 's'}
+                      {group.builds.length} download{group.builds.length === 1 ? '' : 's'}
                     </span>
                   </div>
                   <ul class="divide-y divide-white/5">
@@ -460,36 +443,25 @@ const jsonLd = [
                       >
                         <div class="min-w-0">
                           <div class="flex flex-wrap items-center gap-2">
-                            <span class="rounded-full border border-cyan-400/25 bg-cyan-400/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-cyan-200">
-                              {build.arch}
+                            <span class="rounded-full border border-cyan-400/25 bg-cyan-400/10 px-2.5 py-0.5 text-xs font-medium text-cyan-100">
+                              {build.archLabel}
                             </span>
                             <span class="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-300">
-                              {build.kindLabel}
+                              {build.formatLabel}
                             </span>
                             <span class="font-mono text-[11px] text-slate-400">
                               {build.sizeLabel}
                             </span>
                           </div>
-                          <p class="mt-1.5 break-all font-mono text-xs text-slate-200">
-                            {build.name}
-                          </p>
-                          <details class="mt-2">
-                            <summary class="cursor-pointer font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400 transition hover:text-cyan-300">
-                              SHA-256
-                            </summary>
-                            <code class="mt-2 block break-all rounded-lg border border-white/5 bg-void/60 px-3 py-2 font-mono text-[11px] leading-relaxed text-slate-300">
-                              {build.sha256}
-                            </code>
-                          </details>
                         </div>
                         <a
                           href={build.downloadUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-100 transition hover:border-cyan-400/50 hover:bg-cyan-400/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-void"
-                          aria-label={`Download ${build.name}`}
+                          class="btn btn-primary btn-sm shrink-0"
+                          aria-label={`Download ${group.label} — ${build.archLabel}`}
                         >
-                          <Icon name="download" class="h-3.5 w-3.5" />
+                          <Icon name="download" class="h-4 w-4" />
                           Download
                         </a>
                       </li>
@@ -575,7 +547,7 @@ const jsonLd = [
             Features
           </p>
           <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            What's inside
+            Why you'll love it
           </h2>
         </div>
         {
@@ -648,6 +620,175 @@ const jsonLd = [
       </div>
     </section>
 
+    <!-- DEVELOPERS -->
+    {
+      developerIndex && (links.repo || release) && (
+        <section id="developers" class="scroll-mt-24" data-reveal data-developers-section>
+          <div class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
+            <div>
+              <p class="label-mono">
+                <span class="text-violet-300">{developerIndex}</span>
+                <span class="text-slate-600">//</span>
+                For developers
+              </p>
+              <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                Under the hood
+              </h2>
+            </div>
+
+            <div class="hud-panel space-y-6 rounded-2xl p-6 sm:p-8">
+              <p class="text-sm leading-relaxed text-slate-400">
+                Party Player is open source under{' '}
+                <strong class="font-semibold text-white">{license ?? 'AGPL-3.0-or-later'}</strong>{' '}
+                and built with Tauri, Rust and Svelte. Source code, issues and release notes live
+                on GitHub.
+              </p>
+
+              {
+                (release || manifest) && (
+                  <dl class="grid gap-4 border-t border-white/5 pt-5 sm:grid-cols-3">
+                    <div>
+                      <dt class="label-mono">Version</dt>
+                      <dd class="mt-1.5 font-mono text-xs text-slate-200">{releaseTag}</dd>
+                    </div>
+                    {manifest?.commit && (
+                      <div>
+                        <dt class="label-mono">Commit</dt>
+                        <dd class="mt-1.5 font-mono text-xs text-slate-200">
+                          {links.repo ? (
+                            <a
+                              class="text-cyan-300 underline decoration-cyan-400/40 hover:decoration-cyan-300"
+                              href={`${links.repo}/commit/${manifest.commit}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {manifest.commit.slice(0, 7)}
+                            </a>
+                          ) : (
+                            manifest.commit.slice(0, 7)
+                          )}
+                        </dd>
+                      </div>
+                    )}
+                    {releaseDate && (
+                      <div>
+                        <dt class="label-mono">Published</dt>
+                        <dd class="mt-1.5 font-mono text-xs text-slate-200">
+                          {dateFormatter.format(releaseDate)}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                )
+              }
+
+              <div class="flex flex-wrap gap-2 border-t border-white/5 pt-5">
+                {links.repo && (
+                  <a
+                    href={links.repo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[10px] text-slate-300 transition hover:border-cyan-400/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                  >
+                    <Icon name="github" class="h-3.5 w-3.5 text-cyan-300" />
+                    Repository
+                  </a>
+                )}
+                {release && (
+                  <a
+                    href={release.htmlUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[10px] text-slate-300 transition hover:border-cyan-400/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                  >
+                    <Icon name="github" class="h-3.5 w-3.5 text-cyan-300" />
+                    Release {releaseTag}
+                  </a>
+                )}
+                {links.repo && (
+                  <a
+                    href={`${links.repo}/issues`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[10px] text-slate-300 transition hover:border-cyan-400/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                  >
+                    <Icon name="users" class="h-3.5 w-3.5 text-cyan-300" />
+                    Issues
+                  </a>
+                )}
+                {links.repo && (
+                  <a
+                    href={`${links.repo}/blob/main/LICENSE`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[10px] text-slate-300 transition hover:border-cyan-400/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                  >
+                    <Icon name="shield" class="h-3.5 w-3.5 text-cyan-300" />
+                    License
+                  </a>
+                )}
+                {manifestAsset && (
+                  <a
+                    href={manifestAsset.browserDownloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[10px] text-slate-300 transition hover:border-cyan-400/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                  >
+                    <Icon name="code" class="h-3.5 w-3.5 text-cyan-300" />
+                    {manifestAsset.name}
+                  </a>
+                )}
+                {checksumsAsset && (
+                  <a
+                    href={checksumsAsset.browserDownloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[10px] text-slate-300 transition hover:border-cyan-400/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                  >
+                    <Icon name="shield" class="h-3.5 w-3.5 text-cyan-300" />
+                    {checksumsAsset.name}
+                  </a>
+                )}
+                {sbomAsset && (
+                  <a
+                    href={sbomAsset.browserDownloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[10px] text-slate-300 transition hover:border-cyan-400/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                  >
+                    <Icon name="code" class="h-3.5 w-3.5 text-cyan-300" />
+                    {sbomAsset.name}
+                  </a>
+                )}
+              </div>
+
+              {manifest && manifest.builds.length > 0 && (
+                <div class="border-t border-white/5 pt-5">
+                  <h3 class="label-mono">Release targets</h3>
+                  <ul
+                    class="mt-3 space-y-2 font-mono text-[11px] leading-relaxed text-slate-400"
+                    data-release-targets
+                  >
+                    {manifest.builds.map((build) => (
+                      <li class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span class="text-slate-200">
+                          {build.platform}/{build.arch}
+                        </span>
+                        <span class="text-slate-600">·</span>
+                        <span>{build.kind}</span>
+                        <span class="text-slate-600">·</span>
+                        <span class="break-all">{build.name}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )
+    }
+
     <!-- CTA -->
     <section data-reveal>
       <div
@@ -670,20 +811,97 @@ const jsonLd = [
               {name} is built in the open.
             </h2>
             <p class="mt-2 max-w-xl text-sm leading-relaxed text-slate-400">
-              Watch oOpen on GitHub to catch new commits, announcements and future releases.
+              Explore the code, report issues and follow future releases on GitHub.
             </p>
           </div>
           <a
-            href={SITE.github}
+            href={links.repo ?? SITE.github}
             target="_blank"
             rel="noopener noreferrer"
             class="btn btn-primary shrink-0"
           >
             <Icon name="github" class="h-4 w-4" />
-            Watch on GitHub
+            View on GitHub
           </a>
         </div>
       </div>
     </section>
   </div>
 </BaseLayout>
+
+<script>
+  const filterWrap = document.querySelector<HTMLElement>('[data-download-filters-wrap]');
+  const groups = Array.from(document.querySelectorAll<HTMLElement>('[data-download-group]'));
+  const detected = document.querySelector<HTMLElement>('[data-download-detected]');
+
+  if (filterWrap && groups.length > 0) {
+    filterWrap.classList.remove('hidden');
+    const buttons = Array.from(
+      filterWrap.querySelectorAll<HTMLButtonElement>('[data-download-filter]'),
+    );
+    const labels = new Map(
+      groups.map((group) => [
+        group.dataset.platform ?? '',
+        group.querySelector<HTMLElement>('h3')?.textContent?.trim() ?? '',
+      ]),
+    );
+
+    const detect = (): { platform: string | null; apple: boolean } => {
+      const ua = navigator.userAgent.toLowerCase();
+      if (/android/.test(ua)) return { platform: 'android', apple: false };
+      if (/iphone|ipad|ipod/.test(ua)) return { platform: null, apple: true };
+      if (/windows/.test(ua)) return { platform: 'windows', apple: false };
+      if (/macintosh|mac os x/.test(ua)) return { platform: null, apple: true };
+      if (/linux|x11/.test(ua)) return { platform: 'linux', apple: false };
+
+      const platform = (
+        (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData
+          ?.platform ??
+        navigator.platform ??
+        ''
+      ).toLowerCase();
+      if (platform.includes('win')) return { platform: 'windows', apple: false };
+      if (platform.includes('mac')) return { platform: null, apple: true };
+      if (platform.includes('linux')) return { platform: 'linux', apple: false };
+      return { platform: null, apple: false };
+    };
+
+    const apply = (platform: string, auto: boolean) => {
+      for (const group of groups) {
+        const match = platform === 'all' || group.dataset.platform === platform;
+        group.hidden = !match;
+        const badge = group.querySelector<HTMLElement>('[data-recommended]');
+        if (badge) badge.classList.toggle('hidden', !(auto && group.dataset.platform === platform));
+      }
+      for (const button of buttons) {
+        button.setAttribute('aria-pressed', String(button.dataset.downloadFilter === platform));
+      }
+    };
+
+    const detectedSystem = detect();
+    const hasDetectedPlatform =
+      detectedSystem.platform !== null &&
+      groups.some((group) => group.dataset.platform === detectedSystem.platform);
+
+    if (hasDetectedPlatform && detectedSystem.platform) {
+      apply(detectedSystem.platform, true);
+      if (detected) {
+        detected.textContent = `Detected: ${labels.get(detectedSystem.platform) ?? detectedSystem.platform}`;
+        detected.classList.remove('hidden');
+      }
+    } else {
+      apply('all', false);
+      if (detected && detectedSystem.apple) {
+        detected.textContent = 'Apple platforms are not available yet — showing all platforms';
+        detected.classList.remove('hidden');
+      }
+    }
+
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        apply(button.dataset.downloadFilter ?? 'all', false);
+        if (detected) detected.classList.add('hidden');
+      });
+    }
+  }
+</script>

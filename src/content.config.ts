@@ -12,7 +12,7 @@ const apps = defineCollection({
       description: z.string(),
       status: z.enum(APP_STATUSES),
       category: z.string().optional(),
-      icon: image().optional(),
+      icon: z.string().optional(),
       ogImage: z.string().optional(),
       license: z.string().optional(),
       order: z.number().default(99),
