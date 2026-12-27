@@ -30,8 +30,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Astro check
+        run: npm run check
+
       - name: Build site
         run: npm run build
+        env:
+          PUBLIC_GOATCOUNTER_CODE: ${{ vars.PUBLIC_GOATCOUNTER_CODE }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check internal links and anchors
+        run: npm run check:links
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

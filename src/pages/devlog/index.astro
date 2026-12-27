@@ -1,0 +1,92 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { SITE } from '../../data/site';
+
+const posts = (await getCollection('devlog'))
+  .filter((post) => !post.data.draft)
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const dateFormatter = new Intl.DateTimeFormat('en-US', {
+  dateStyle: 'long',
+  timeZone: 'UTC',
+});
+
+const jsonLd = {
+  '@type': 'Blog',
+  '@id': `${SITE.url}/devlog/#blog`,
+  name: 'oOpen — Devlog',
+  url: `${SITE.url}/devlog/`,
+  description: 'Notes and progress updates from the oOpen lab.',
+  inLanguage: 'en',
+  publisher: { '@id': `${SITE.url}/#organization` },
+};
+---
+
+<BaseLayout
+  title="Devlog"
+  description="Notes and progress updates from the oOpen lab: previews, releases and what we're building next."
+  jsonLd={jsonLd}
+>
+  <section class="container-page pb-14 pt-16 md:pb-20 md:pt-24">
+    <div class="flex flex-wrap items-end justify-between gap-8">
+      <div>
+        <p class="label-mono">// Devlog</p>
+        <h1
+          class="mt-5 text-4xl font-bold leading-[1.05] tracking-tight text-white sm:text-5xl md:text-6xl"
+        >
+          Notes from the <span class="text-gradient">lab</span>
+        </h1>
+        <p class="mt-5 max-w-2xl text-lg leading-relaxed text-slate-400">
+          Short updates from the oOpen workshop — previews, releases and what we're building next.
+        </p>
+      </div>
+      <a href="/rss.xml" class="btn btn-ghost">
+        <Icon name="rss" class="h-4 w-4" />
+        RSS feed
+      </a>
+    </div>
+  </section>
+
+  <section class="container-page">
+    <div class="space-y-6 border-t border-white/5 pt-8">
+      {
+        posts.map((post) => (
+          <article
+            class="hud-panel group relative rounded-2xl p-6 transition duration-300 hover:border-cyan-400/30 sm:p-8"
+            data-reveal
+          >
+            <div class="flex flex-wrap items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
+              <time datetime={post.data.pubDate.toISOString()}>
+                {dateFormatter.format(post.data.pubDate)}
+              </time>
+              {post.data.tags.map((tag) => (
+                <span class="rounded-full border border-white/10 px-2 py-0.5 text-cyan-300/80">
+                  {tag}
+                </span>
+              ))}
+            </div>
+            <h2 class="mt-4 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              <a
+                href={`/devlog/${post.id}/`}
+                class="after:absolute after:inset-0 focus-visible:underline focus-visible:outline-none"
+              >
+                {post.data.title}
+              </a>
+            </h2>
+            <p class="mt-3 max-w-2xl text-base leading-relaxed text-slate-400">
+              {post.data.description}
+            </p>
+            <div class="mt-6 flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-cyan-300">
+              Read note
+              <Icon
+                name="arrow-right"
+                class="h-3.5 w-3.5 transition group-hover:translate-x-1"
+              />
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

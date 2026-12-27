@@ -4,7 +4,9 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../../components/Icon.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import AppVisual from '../../components/AppVisual.astro';
+import Gallery from '../../components/Gallery.astro';
 import { statusMeta } from '../../lib/status';
+import { fetchRepoStats } from '../../lib/github';
 import { SITE } from '../../data/site';
 
 export async function getStaticPaths() {
@@ -25,7 +27,9 @@ const {
   status,
   category,
   icon,
+  ogImage,
   license,
+  updated,
   features,
   howItWorks,
   gallery,
@@ -33,9 +37,13 @@ const {
   links,
 } = app.data;
 const meta = statusMeta[status];
-
-const wideGallery = gallery.filter((item) => !item.portrait);
-const portraitGallery = gallery.filter((item) => item.portrait);
+const dateFormatter = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const repoStats = links.repo ? await fetchRepoStats(links.repo) : null;
 
 let sectionIndex = 0;
 const nextIndex = () => String(++sectionIndex).padStart(2, '0');
@@ -44,17 +52,51 @@ const howIndex = howItWorks.length > 0 ? nextIndex() : null;
 const galleryIndex = gallery.length > 0 ? nextIndex() : null;
 const featuresIndex = nextIndex();
 const roadmapIndex = nextIndex();
+
+const tocItems = [
+  { href: '#overview', label: 'Overview', show: true },
+  { href: '#how-it-works', label: 'How it works', show: howItWorks.length > 0 },
+  { href: '#gallery', label: 'Gallery', show: gallery.length > 0 },
+  { href: '#features', label: 'Features', show: true },
+  { href: '#roadmap', label: 'Roadmap', show: true },
+].filter((item) => item.show);
+
+const jsonLd = [
+  {
+    '@type': 'SoftwareApplication',
+    name,
+    description,
+    url: `${SITE.url}/apps/${app.id}/`,
+    applicationCategory: 'MultimediaApplication',
+    operatingSystem: 'Linux, Windows, macOS, Android',
+    license: license ?? 'AGPL-3.0-or-later',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    image: new URL(ogImage ?? SITE.ogImage, SITE.url).toString(),
+    publisher: { '@id': `${SITE.url}/#organization` },
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'Apps', item: `${SITE.url}/apps/` },
+      { '@type': 'ListItem', position: 3, name, item: `${SITE.url}/apps/${app.id}/` },
+    ],
+  },
+];
 ---
 
-<BaseLayout title={name} description={description}>
+<BaseLayout title={name} description={description} image={ogImage} jsonLd={jsonLd}>
   <div class="container-page pt-10">
-    <a
-      href="/#apps"
-      class="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-slate-400 transition hover:text-cyan-300"
-    >
-      <Icon name="arrow-left" class="h-3.5 w-3.5" />
-      All apps
-    </a>
+    <nav aria-label="Breadcrumb">
+      <a
+        href="/apps/"
+        class="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-slate-400 transition hover:text-cyan-300"
+      >
+        <Icon name="arrow-left" class="h-3.5 w-3.5" />
+        All apps
+      </a>
+    </nav>
   </div>
 
   <!-- APP HERO -->
@@ -64,6 +106,13 @@ const roadmapIndex = nextIndex();
         <div class="flex flex-wrap items-center gap-3">
           {category && <span class="label-mono">{category}</span>}
           <StatusBadge status={status} />
+          {
+            updated && (
+              <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
+                Updated {dateFormatter.format(updated)}
+              </span>
+            )
+          }
         </div>
 
         <h1
@@ -93,6 +142,19 @@ const roadmapIndex = nextIndex();
             )
           }
           {
+            links.repo && (
+              <a
+                href={`${links.repo}/issues`}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-ghost"
+              >
+                <Icon name="users" class="h-4 w-4" />
+                Contribute
+              </a>
+            )
+          }
+          {
             links.website && (
               <a
                 href={links.website}
@@ -113,21 +175,42 @@ const roadmapIndex = nextIndex();
                 rel="noopener noreferrer"
                 class="btn btn-ghost"
               >
-                <Icon name="arrow-up-right" class="h-4 w-4" />
+                <Icon name="download" class="h-4 w-4" />
                 Download
               </a>
             )
           }
         </div>
+
+        {
+          repoStats && links.repo && (
+            <a
+              href={links.repo}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mt-5 inline-flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-slate-400 transition hover:text-cyan-300"
+            >
+              <Icon name="github" class="h-3.5 w-3.5" />
+              <span>{repoStats.stars} stars</span>
+              <span class="text-slate-600">·</span>
+              <span>latest push {dateFormatter.format(new Date(repoStats.pushedAt))}</span>
+            </a>
+          )
+        }
       </div>
 
       <div class="relative">
-        <div class="absolute -inset-8 -z-10 rounded-full bg-violet-600/10 blur-3xl"></div>
+        <div class="absolute -inset-4 -z-10 rounded-full bg-violet-600/10 blur-3xl sm:-inset-8"></div>
         <div class="hud-panel hud-corners overflow-hidden rounded-2xl p-1.5">
-          <AppVisual name={name} icon={icon} large class="aspect-square rounded-xl sm:aspect-[5/4]" />
+          <AppVisual
+            name={name}
+            icon={icon}
+            large
+            class="aspect-square rounded-xl sm:aspect-[5/4]"
+          />
         </div>
         <p
-          class="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.24em] text-slate-500"
+          class="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.24em] text-slate-400"
         >
           [ status // {meta.label} ]
         </p>
@@ -135,7 +218,7 @@ const roadmapIndex = nextIndex();
     </div>
 
     <dl
-      class="mt-14 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-3"
+      class="mt-14 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4"
     >
       <div class="bg-abyss/90 p-5">
         <dt class="label-mono">Status</dt>
@@ -149,52 +232,76 @@ const roadmapIndex = nextIndex();
         <dt class="label-mono">Release</dt>
         <dd class="mt-2.5 text-sm font-semibold text-white">To be announced</dd>
       </div>
+      <div class="bg-abyss/90 p-5">
+        <dt class="label-mono">Last updated</dt>
+        <dd class="mt-2.5 text-sm font-semibold text-white">
+          {updated ? dateFormatter.format(updated) : '—'}
+        </dd>
+      </div>
     </dl>
+
+    <nav aria-label="On this page" class="mt-8 flex flex-wrap items-center gap-2">
+      <span class="label-mono mr-1">On this page</span>
+      {
+        tocItems.map((item) => (
+          <a
+            href={item.href}
+            class="rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-slate-300 transition hover:border-cyan-400/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+          >
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
   </section>
 
   <div class="container-page space-y-16 pb-8 md:space-y-20">
     <!-- OVERVIEW -->
-    <section class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
-      <div>
-        <p class="label-mono">
-          <span class="text-neon-violet/80">{overviewIndex}</span>
-          <span class="text-slate-600">//</span>
-          Overview
-        </p>
-        <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-          What is {name}?
-        </h2>
-      </div>
-      <div class="prose-cyber hud-panel rounded-2xl p-6 sm:p-8">
-        <Content />
+    <section id="overview" class="scroll-mt-24" data-reveal>
+      <div class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
+        <div>
+          <p class="label-mono">
+            <span class="text-violet-300">{overviewIndex}</span>
+            <span class="text-slate-600">//</span>
+            Overview
+          </p>
+          <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            What is {name}?
+          </h2>
+        </div>
+        <div class="prose-cyber hud-panel rounded-2xl p-6 sm:p-8">
+          <Content />
+        </div>
       </div>
     </section>
 
     <!-- HOW IT WORKS -->
     {
       howIndex && (
-        <section class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
-          <div>
-            <p class="label-mono">
-              <span class="text-neon-violet/80">{howIndex}</span>
-              <span class="text-slate-600">//</span>
-              How it works
-            </p>
-            <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Three roles, one party
-            </h2>
+        <section id="how-it-works" class="scroll-mt-24" data-reveal>
+          <div class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
+            <div>
+              <p class="label-mono">
+                <span class="text-violet-300">{howIndex}</span>
+                <span class="text-slate-600">//</span>
+                How it works
+              </p>
+              <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                Three roles, one party
+              </h2>
+            </div>
+            <ol class="grid gap-4 sm:grid-cols-3">
+              {howItWorks.map((role, index) => (
+                <li class="hud-panel flex flex-col rounded-xl p-5">
+                  <span class="font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-violet-300">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <h3 class="mt-3 text-base font-semibold text-white">{role.title}</h3>
+                  <p class="mt-2 text-sm leading-relaxed text-slate-400">{role.description}</p>
+                </li>
+              ))}
+            </ol>
           </div>
-          <ol class="grid gap-4 sm:grid-cols-3">
-            {howItWorks.map((role, index) => (
-              <li class="hud-panel flex flex-col rounded-xl p-5">
-                <span class="font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-neon-violet/80">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <h3 class="mt-3 text-base font-semibold text-white">{role.title}</h3>
-                <p class="mt-2 text-sm leading-relaxed text-slate-400">{role.description}</p>
-              </li>
-            ))}
-          </ol>
         </section>
       )
     }
@@ -202,11 +309,11 @@ const roadmapIndex = nextIndex();
     <!-- GALLERY -->
     {
       galleryIndex && (
-        <section id="gallery" class="scroll-mt-24">
+        <section id="gallery" class="scroll-mt-24" data-reveal>
           <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p class="label-mono">
-                <span class="text-neon-violet/80">{galleryIndex}</span>
+                <span class="text-violet-300">{galleryIndex}</span>
                 <span class="text-slate-600">//</span>
                 Gallery
               </p>
@@ -220,59 +327,9 @@ const roadmapIndex = nextIndex();
             </p>
           </div>
 
-          {wideGallery.length > 0 && (
-            <div class="mt-8 grid gap-6">
-              {wideGallery.map((shot) => (
-                <figure class="hud-panel overflow-hidden rounded-2xl p-1.5">
-                  <div class="overflow-hidden rounded-xl border border-white/5 bg-void">
-                    <img
-                      src={shot.src}
-                      alt={shot.alt}
-                      width={shot.width}
-                      height={shot.height}
-                      loading="lazy"
-                      decoding="async"
-                      class="h-auto w-full"
-                    />
-                  </div>
-                  {shot.caption && (
-                    <figcaption class="flex items-center gap-2.5 px-4 py-3 font-mono text-[11px] text-slate-400">
-                      <span class="h-1 w-1 shrink-0 rounded-full bg-cyan-300" />
-                      {shot.caption}
-                    </figcaption>
-                  )}
-                </figure>
-              ))}
-            </div>
-          )}
+          <Gallery items={gallery} />
 
-          {portraitGallery.length > 0 && (
-            <div class="mt-6 grid gap-6 sm:grid-cols-2">
-              {portraitGallery.map((shot) => (
-                <figure class="hud-panel flex flex-col items-center rounded-2xl p-6 sm:p-8">
-                  <div class="relative w-full max-w-[230px] overflow-hidden rounded-[2rem] border-[5px] border-edge bg-void shadow-[0_0_50px_-12px_rgba(168,85,247,0.6)]">
-                    <img
-                      src={shot.src}
-                      srcset={shot.src2x ? `${shot.src} 1x, ${shot.src2x} 2x` : undefined}
-                      alt={shot.alt}
-                      width={shot.width ?? 390}
-                      height={shot.height ?? 844}
-                      loading="lazy"
-                      decoding="async"
-                      class="h-auto w-full"
-                    />
-                  </div>
-                  {shot.caption && (
-                    <figcaption class="mt-4 text-center font-mono text-[11px] text-slate-400">
-                      {shot.caption}
-                    </figcaption>
-                  )}
-                </figure>
-              ))}
-            </div>
-          )}
-
-          <p class="mt-5 flex items-start gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">
+          <p class="mt-5 flex items-start gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
             <span class="mt-1 h-1 w-1 shrink-0 rounded-full bg-violet-300/70" />
             Screenshots from a development build — UI and features may change before release.
           </p>
@@ -281,86 +338,90 @@ const roadmapIndex = nextIndex();
     }
 
     <!-- FEATURES -->
-    <section class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
-      <div>
-        <p class="label-mono">
-          <span class="text-neon-violet/80">{featuresIndex}</span>
-          <span class="text-slate-600">//</span>
-          Features
-        </p>
-        <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-          What's inside
-        </h2>
+    <section id="features" class="scroll-mt-24" data-reveal>
+      <div class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
+        <div>
+          <p class="label-mono">
+            <span class="text-violet-300">{featuresIndex}</span>
+            <span class="text-slate-600">//</span>
+            Features
+          </p>
+          <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            What's inside
+          </h2>
+        </div>
+        {
+          features.length > 0 ? (
+            <div class="grid gap-4 sm:grid-cols-2">
+              {features.map((feature) => (
+                <div class="hud-panel rounded-xl p-5">
+                  <h3 class="text-base font-semibold text-white">{feature.title}</h3>
+                  <p class="mt-2 text-sm leading-relaxed text-slate-400">{feature.description}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div class="hud-panel flex flex-col items-start rounded-2xl border-dashed border-white/10 bg-white/[0.02] p-6 sm:p-8">
+              <span class="flex h-11 w-11 items-center justify-center rounded-lg border border-cyan-400/20 bg-cyan-400/10 text-cyan-300">
+                <Icon name="sparkles" class="h-5 w-5" />
+              </span>
+              <h3 class="mt-4 text-lg font-semibold text-white">Features coming soon</h3>
+              <p class="mt-2 max-w-md text-sm leading-relaxed text-slate-400">
+                The feature list will land here as {name} takes shape. Check back soon or follow
+                oOpen on GitHub for updates.
+              </p>
+            </div>
+          )
+        }
       </div>
-      {
-        features.length > 0 ? (
-          <div class="grid gap-4 sm:grid-cols-2">
-            {features.map((feature) => (
-              <div class="hud-panel rounded-xl p-5">
-                <h3 class="text-base font-semibold text-white">{feature.title}</h3>
-                <p class="mt-2 text-sm leading-relaxed text-slate-400">{feature.description}</p>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div class="hud-panel flex flex-col items-start rounded-2xl border-dashed border-white/10 bg-white/[0.02] p-6 sm:p-8">
-            <span class="flex h-11 w-11 items-center justify-center rounded-lg border border-cyan-400/20 bg-cyan-400/10 text-cyan-300">
-              <Icon name="sparkles" class="h-5 w-5" />
-            </span>
-            <h3 class="mt-4 text-lg font-semibold text-white">Features coming soon</h3>
-            <p class="mt-2 max-w-md text-sm leading-relaxed text-slate-400">
-              The feature list will land here as {name} takes shape. Check back soon or follow
-              oOpen on GitHub for updates.
-            </p>
-          </div>
-        )
-      }
     </section>
 
     <!-- ROADMAP -->
-    <section class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
-      <div>
-        <p class="label-mono">
-          <span class="text-neon-violet/80">{roadmapIndex}</span>
-          <span class="text-slate-600">//</span>
-          Roadmap
-        </p>
-        <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-          Where it's heading
-        </h2>
+    <section id="roadmap" class="scroll-mt-24" data-reveal>
+      <div class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
+        <div>
+          <p class="label-mono">
+            <span class="text-violet-300">{roadmapIndex}</span>
+            <span class="text-slate-600">//</span>
+            Roadmap
+          </p>
+          <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            Where it's heading
+          </h2>
+        </div>
+        {
+          roadmap.length > 0 ? (
+            <ol class="space-y-4">
+              {roadmap.map((item) => (
+                <li class="hud-panel rounded-xl p-5">
+                  <div class="flex flex-wrap items-center gap-3">
+                    <StatusBadge status={item.status} />
+                    <h3 class="text-base font-semibold text-white">{item.title}</h3>
+                  </div>
+                  {item.description && (
+                    <p class="mt-2 text-sm leading-relaxed text-slate-400">{item.description}</p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <div class="hud-panel flex flex-col items-start rounded-2xl border-dashed border-white/10 bg-white/[0.02] p-6 sm:p-8">
+              <span class="flex h-11 w-11 items-center justify-center rounded-lg border border-violet-400/20 bg-violet-400/10 text-violet-300">
+                <Icon name="zap" class="h-5 w-5" />
+              </span>
+              <h3 class="mt-4 text-lg font-semibold text-white">Roadmap coming soon</h3>
+              <p class="mt-2 max-w-md text-sm leading-relaxed text-slate-400">
+                Milestones and release plans will be published once they are ready. Follow oOpen
+                on GitHub to get notified.
+              </p>
+            </div>
+          )
+        }
       </div>
-      {
-        roadmap.length > 0 ? (
-          <ol class="space-y-4">
-            {roadmap.map((item) => (
-              <li class="hud-panel rounded-xl p-5">
-                <div class="flex flex-wrap items-center gap-3">
-                  <StatusBadge status={item.status} />
-                  <h3 class="text-base font-semibold text-white">{item.title}</h3>
-                </div>
-                {item.description && (
-                  <p class="mt-2 text-sm leading-relaxed text-slate-400">{item.description}</p>
-                )}
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <div class="hud-panel flex flex-col items-start rounded-2xl border-dashed border-white/10 bg-white/[0.02] p-6 sm:p-8">
-            <span class="flex h-11 w-11 items-center justify-center rounded-lg border border-violet-400/20 bg-violet-400/10 text-violet-300">
-              <Icon name="zap" class="h-5 w-5" />
-            </span>
-            <h3 class="mt-4 text-lg font-semibold text-white">Roadmap coming soon</h3>
-            <p class="mt-2 max-w-md text-sm leading-relaxed text-slate-400">
-              Milestones and release plans will be published once they are ready. Follow oOpen on
-              GitHub to get notified.
-            </p>
-          </div>
-        )
-      }
     </section>
 
     <!-- CTA -->
-    <section>
+    <section data-reveal>
       <div
         class="hud-panel hud-corners relative overflow-hidden rounded-2xl px-6 py-10 sm:px-10"
       >

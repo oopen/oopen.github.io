@@ -13,7 +13,8 @@ import { NAV_LINKS, SITE } from '../data/site';
         NAV_LINKS.map((link) => (
           <a
             href={link.href}
-            class="text-sm font-medium text-slate-300 transition hover:text-white"
+            data-spy
+            class="text-sm font-medium text-slate-300 decoration-cyan-400/60 decoration-2 underline-offset-8 transition hover:text-white aria-[current=location]:text-white aria-[current=location]:underline"
           >
             {link.label}
           </a>
@@ -32,48 +33,102 @@ import { NAV_LINKS, SITE } from '../data/site';
         GitHub
       </a>
 
-      <details class="mobile-menu relative md:hidden">
-        <summary
-          class="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 transition hover:border-neon-cyan/40 hover:text-white [&::-webkit-details-marker]:hidden"
-          aria-label="Open menu"
+      <button
+        type="button"
+        popovertarget="mobile-nav"
+        class="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 transition hover:border-neon-cyan/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan md:hidden"
+        aria-label="Open menu"
+        aria-controls="mobile-nav"
+      >
+        <Icon name="menu" class="h-5 w-5" />
+      </button>
+    </div>
+
+    <div id="mobile-nav" popover class="mobile-nav hud-panel">
+      <div class="flex items-center justify-between px-2 pb-1 pt-0.5">
+        <span class="label-mono">Menu</span>
+        <button
+          type="button"
+          popovertarget="mobile-nav"
+          popovertargetaction="hide"
+          class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+          aria-label="Close menu"
         >
-          <Icon name="menu" class="h-5 w-5" />
-        </summary>
-        <nav
-          class="hud-panel absolute right-0 top-12 z-50 flex w-56 flex-col rounded-xl p-2 shadow-2xl"
-          aria-label="Mobile"
+          <Icon name="x" class="h-4 w-4" />
+        </button>
+      </div>
+      <nav class="flex flex-col" aria-label="Mobile">
+        {
+          NAV_LINKS.map((link) => (
+            <a
+              href={link.href}
+              data-spy
+              class="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/5 hover:text-white aria-[current=location]:bg-cyan-400/10 aria-[current=location]:text-cyan-200"
+            >
+              {link.label}
+            </a>
+          ))
+        }
+        <a
+          href="/press/"
+          class="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/5 hover:text-white"
         >
-          {
-            NAV_LINKS.map((link) => (
-              <a
-                href={link.href}
-                class="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/5 hover:text-white"
-              >
-                {link.label}
-              </a>
-            ))
-          }
-          <a
-            href={SITE.github}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="mt-1 flex items-center gap-2 rounded-lg border-t border-white/5 px-3 py-2.5 text-sm font-medium text-cyan-300 transition hover:bg-white/5"
-          >
-            <Icon name="github" class="h-4 w-4" />
-            GitHub
-            <Icon name="arrow-up-right" class="ml-auto h-3.5 w-3.5" />
-          </a>
-        </nav>
-      </details>
+          Press kit
+        </a>
+        <a
+          href={SITE.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="mt-1 flex items-center gap-2 rounded-lg border-t border-white/5 px-3 py-2.5 text-sm font-medium text-cyan-300 transition hover:bg-white/5"
+        >
+          <Icon name="github" class="h-4 w-4" />
+          GitHub
+          <Icon name="arrow-up-right" class="ml-auto h-3.5 w-3.5" />
+        </a>
+      </nav>
     </div>
   </div>
 </header>
 
 <script>
-  document.addEventListener('click', (event) => {
-    const target = event.target as Node;
-    document.querySelectorAll<HTMLDetailsElement>('details.mobile-menu').forEach((menu) => {
-      if (menu.open && !menu.contains(target)) menu.open = false;
-    });
-  });
+  const spyLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[data-spy]'));
+
+  if (spyLinks.length > 0 && window.location.pathname === '/') {
+    const sections = Array.from(
+      new Map(
+        spyLinks
+          .map((link) => {
+            const hash = new URL(link.href).hash;
+            const element = hash ? document.querySelector<HTMLElement>(hash) : null;
+            return element ? [hash, element] : null;
+          })
+          .filter((entry): entry is [string, HTMLElement] => entry !== null),
+      ).values(),
+    );
+
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      let current = '';
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= 240) current = `#${section.id}`;
+      }
+      for (const link of spyLinks) {
+        const hash = new URL(link.href).hash;
+        if (hash && hash === current) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+    };
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(update);
+      },
+      { passive: true },
+    );
+    update();
+  }
 </script>

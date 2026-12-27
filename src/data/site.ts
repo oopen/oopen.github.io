@@ -6,12 +6,21 @@ export const SITE = {
   url: 'https://oopen.github.io',
   github: 'https://github.com/oopen',
   repo: 'https://github.com/oopen/oopen.github.io',
-  license: 'AGPL-3.0',
+  license: 'AGPL-3.0-or-later',
   ogImage: '/og.png',
 } as const;
 
 export const NAV_LINKS = [
-  { href: '/#apps', label: 'Apps' },
+  { href: '/apps/', label: 'Apps' },
   { href: '/#community', label: 'Community' },
   { href: '/#roadmap', label: 'Roadmap' },
+  { href: '/devlog/', label: 'Devlog' },
+] as const;
+
+export const FOOTER_LINKS = [
+  { href: '/apps/', label: 'Apps' },
+  { href: '/#community', label: 'Community' },
+  { href: '/#roadmap', label: 'Roadmap' },
+  { href: '/devlog/', label: 'Devlog' },
+  { href: '/press/', label: 'Press kit' },
 ] as const;

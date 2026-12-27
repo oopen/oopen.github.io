@@ -10,8 +10,10 @@ status: in-development
 category: Music
 order: 1
 featured: true
-icon: /images/apps/party-player/icon.png
+icon: ../../assets/apps/party-player/icon.png
+ogImage: /og/party-player.png
 license: AGPL-3.0-or-later
+updated: 2026-12-27
 features:
   - title: Fair rounds
     description: >-
@@ -76,35 +78,25 @@ roadmap:
       Silicon, and Android APK/AAB, with checksums and SBOMs. iOS is left open to community
       contributors.
 gallery:
-  - src: /images/apps/party-player/01-master-console.webp
-    width: 1600
-    height: 1000
+  - src: ../../assets/apps/party-player/01-master-console.webp
     caption: Master console — search, Now Playing, round-based Up next and invite QR
     alt: >-
       Dark Party Player Master desktop console showing search results for “royalty free lofi”
       with provider filters and Queue/Add buttons, the current track with artwork and waveform in
       Now Playing, an Up next queue split into rounds with BPM and style badges, and an invite QR
       code linking to the project page.
-  - src: /images/apps/party-player/04-party-screen.webp
-    width: 1600
-    height: 900
+  - src: ../../assets/apps/party-player/04-party-screen.webp
     caption: Party screen — big artwork, live waveform, up-next rounds and invite QR
     alt: >-
       Party screen showing artwork and waveform for the current track, up-next rounds with BPM
       and style tags, and an invite QR code linking to the project page.
-  - src: /images/apps/party-player/02-guest-search.webp
-    src2x: /images/apps/party-player/02-guest-search@2x.webp
-    width: 390
-    height: 844
+  - src: ../../assets/apps/party-player/02-guest-search@2x.webp
     portrait: true
     caption: Guest search on mobile
     alt: >-
       Mobile guest web app showing a search for free instrumental music with cover art, provider
       filters and Queue buttons, plus a fixed now-playing bar.
-  - src: /images/apps/party-player/03-guest-now-playing.webp
-    src2x: /images/apps/party-player/03-guest-now-playing@2x.webp
-    width: 390
-    height: 844
+  - src: ../../assets/apps/party-player/03-guest-now-playing@2x.webp
     portrait: true
     caption: Now playing and skip vote
     alt: >-

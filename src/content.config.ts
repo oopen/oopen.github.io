@@ -5,52 +5,63 @@ import { APP_STATUSES } from './lib/status';
 
 const apps = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/apps' }),
+  schema: ({ image }) =>
+    z.object({
+      name: z.string(),
+      tagline: z.string(),
+      description: z.string(),
+      status: z.enum(APP_STATUSES),
+      category: z.string().optional(),
+      icon: image().optional(),
+      ogImage: z.string().optional(),
+      license: z.string().optional(),
+      order: z.number().default(99),
+      featured: z.boolean().default(false),
+      updated: z.coerce.date().optional(),
+      features: z
+        .array(z.object({ title: z.string(), description: z.string() }))
+        .default([]),
+      howItWorks: z
+        .array(z.object({ title: z.string(), description: z.string() }))
+        .default([]),
+      gallery: z
+        .array(
+          z.object({
+            src: image(),
+            alt: z.string(),
+            caption: z.string().optional(),
+            portrait: z.boolean().default(false),
+          }),
+        )
+        .default([]),
+      roadmap: z
+        .array(
+          z.object({
+            title: z.string(),
+            status: z.enum(APP_STATUSES),
+            description: z.string().optional(),
+          }),
+        )
+        .default([]),
+      links: z
+        .object({
+          repo: z.url().optional(),
+          website: z.url().optional(),
+          download: z.url().optional(),
+        })
+        .default({}),
+    }),
+});
+
+const devlog = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/devlog' }),
   schema: z.object({
-    name: z.string(),
-    tagline: z.string(),
+    title: z.string(),
     description: z.string(),
-    status: z.enum(APP_STATUSES),
-    category: z.string().optional(),
-    icon: z.string().optional(),
-    license: z.string().optional(),
-    order: z.number().default(99),
-    featured: z.boolean().default(false),
-    features: z
-      .array(z.object({ title: z.string(), description: z.string() }))
-      .default([]),
-    howItWorks: z
-      .array(z.object({ title: z.string(), description: z.string() }))
-      .default([]),
-    gallery: z
-      .array(
-        z.object({
-          src: z.string(),
-          src2x: z.string().optional(),
-          alt: z.string(),
-          caption: z.string().optional(),
-          width: z.number().optional(),
-          height: z.number().optional(),
-          portrait: z.boolean().default(false),
-        }),
-      )
-      .default([]),
-    roadmap: z
-      .array(
-        z.object({
-          title: z.string(),
-          status: z.enum(APP_STATUSES),
-          description: z.string().optional(),
-        }),
-      )
-      .default([]),
-    links: z
-      .object({
-        repo: z.string().url().optional(),
-        website: z.string().url().optional(),
-        download: z.string().url().optional(),
-      })
-      .default({}),
+    pubDate: z.coerce.date(),
+    tags: z.array(z.string()).default([]),
+    draft: z.boolean().default(false),
   }),
 });
 
-export const collections = { apps };
+export const collections = { apps, devlog };

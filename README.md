@@ -8,7 +8,9 @@ Live at [oopen.github.io](https://oopen.github.io).
 
 - [Astro](https://astro.build) — static site, zero JS by default
 - [Tailwind CSS v4](https://tailwindcss.com) — styling
-- [Astro Content Collections](https://docs.astro.build/en/guides/content-collections/) — app catalog
+- [Astro Content Collections](https://docs.astro.build/en/guides/content-collections/) — app catalog and devlog
+- [Astro Assets](https://docs.astro.build/en/guides/images/) — responsive AVIF/WebP images
+- [Playwright](https://playwright.dev) + [axe-core](https://github.com/dequelabs/axe-core) — end-to-end and accessibility tests
 - [GitHub Pages](https://pages.github.com) + GitHub Actions — hosting and deployment
 
 ## Development
@@ -17,34 +19,48 @@ Requirements: Node.js 24+ and npm.
 
 ```bash
 npm install
-npm run dev      # local dev server
-npm run build    # production build to ./dist
-npm run preview  # preview the production build
+npm run dev          # local dev server
+npm run build        # production build to ./dist
+npm run preview      # preview the production build
+npm run check        # Astro + TypeScript checks
+npm run check:links  # verify internal links, anchors and image alts in ./dist
+npm run test:e2e     # Playwright + axe tests against ./dist (run build first)
 ```
 
 ## Project structure
 
 ```
+.github/workflows/ci.yml      Typecheck, build, link check, Playwright + axe tests
 .github/workflows/deploy.yml  Build and deploy to GitHub Pages on push to master
-public/                       Static assets (logo, favicon, OG image, robots.txt, webmanifest)
+.github/dependabot.yml        Weekly npm and GitHub Actions updates
+public/                       Static assets (logo, favicon, OG images, press kits, robots.txt, security.txt)
+scripts/                      Link checker and static server used by the e2e tests
 src/
-  components/                 UI components (Header, Footer, AppCard, StatusBadge, ...)
+  assets/apps/                Optimised app icons and screenshots (imported with astro:assets)
+  components/                 UI components (Header, Footer, Gallery, AppCard, ...)
   content/apps/               One Markdown file per app
-  content.config.ts           Schema for the apps collection
+  content/devlog/             One Markdown file per devlog post
+  content.config.ts           Schemas for the apps and devlog collections
   data/site.ts                Site metadata, links and navigation
-  layouts/BaseLayout.astro    HTML shell, SEO and Open Graph meta
+  layouts/BaseLayout.astro    HTML shell, SEO, Open Graph, JSON-LD, analytics hook
   lib/status.ts               App status labels and styles
   pages/
-    index.astro               Home (hero, apps, community, roadmap)
-    apps/[slug].astro         App detail page
+    index.astro               Home (hero, apps, community, roadmap, devlog)
+    apps/index.astro          App listing with status filters
+    apps/[slug].astro         App detail page (overview, how it works, gallery, features, roadmap)
+    devlog/index.astro        Devlog listing
+    devlog/[slug].astro       Devlog article
+    press.astro               Press kit and downloadable brand/media assets
+    rss.xml.ts                RSS feed for the devlog
     404.astro                 Not found page
   styles/global.css           Tailwind theme and custom utilities
+tests/                        Playwright smoke, UX and accessibility tests
 ```
 
 ## Adding an app
 
-Create a Markdown file in `src/content/apps/<slug>.md` (the filename becomes the URL
-`/apps/<slug>/`) and fill in the frontmatter:
+1. Put its icon and screenshots in `src/assets/apps/<slug>/` (they are optimised at build time).
+2. Create `src/content/apps/<slug>.md` (the filename becomes the URL `/apps/<slug>/`):
 
 ```yaml
 ---
@@ -53,17 +69,16 @@ tagline: One-line pitch.
 description: Short description shown on cards and in meta tags.
 status: in-development # in-development | beta | released | planned | exploring
 category: Optional
-icon: /images/apps/my-app/icon.png # optional visual used on cards and the app hero
+icon: ../../assets/apps/my-app/icon.png # optional visual on cards and the app hero
+ogImage: /og/my-app.png # optional 1200×630 social card (falls back to /og.png)
 license: AGPL-3.0-or-later # optional, shown in the app status strip
 order: 2
 featured: false
+updated: 2026-12-27 # optional date shown in the status strip
 features: [] # [{ title, description }]
 howItWorks: [] # [{ title, description }] — roles / concepts shown as cards
-gallery: # [{ src, src2x?, alt, caption?, width?, height?, portrait? }]
-  - src: /images/apps/my-app/screenshot.webp
-    src2x: /images/apps/my-app/screenshot@2x.webp # optional, for srcset
-    width: 1600
-    height: 1000
+gallery: # [{ src, alt, caption?, portrait? }]
+  - src: ../../assets/apps/my-app/screenshot.webp
     caption: Short caption
     alt: Accessible description
     portrait: false # true renders the shot in a phone frame
@@ -74,16 +89,48 @@ links: {} # { repo, website, download } — all optional URLs
 Markdown body for the "Overview" section of the app page.
 ```
 
-The app automatically appears on the home page and gets its own detail page. Empty
-optional sections (`features`, `howItWorks`, `gallery`, `roadmap`) are hidden or show
-"coming soon" placeholders until they are filled.
+The app automatically appears on the home page, on `/apps/` and gets its own detail page.
+Empty optional sections (`features`, `howItWorks`, `gallery`, `roadmap`) are hidden or show
+"coming soon" placeholders until they are filled. A public `repo` link also enables the
+"Source code" and "Contribute" buttons.
+
+## Writing a devlog post
+
+Create `src/content/devlog/YYYY-MM-DD-slug.md`:
+
+```yaml
+---
+title: Post title
+description: Short summary used on cards, meta tags and RSS.
+pubDate: 2026-12-27
+tags: [oopen, update]
+draft: false
+---
+
+Markdown body.
+```
+
+Posts appear on `/devlog/`, on the home page (latest two) and in `/rss.xml`.
+
+## Press kit
+
+`/press/` exposes downloadable logos, palette, social card and Party Player screenshots. The
+zip archives live in `public/press/`; the Party Player visuals are copies of
+`public/images/apps/party-player/` and `src/assets/apps/party-player/`.
+
+## Analytics (optional)
+
+The site has no cookies and no tracking by default. To enable privacy-friendly
+[GoatCounter](https://www.goatcounter.com/) analytics, set the `PUBLIC_GOATCOUNTER_CODE`
+environment variable at build time (for example as a repository variable passed to the build
+step); no script is loaded when it is unset.
 
 ## Deployment
 
-Pushing to `master` triggers `.github/workflows/deploy.yml`, which builds the site and
-deploys it to GitHub Pages. In the repository settings, **Settings → Pages → Source**
-must be set to **GitHub Actions**.
+Pushing to `master` triggers `.github/workflows/deploy.yml`, which checks, builds and deploys the
+site to GitHub Pages. In the repository settings, **Settings → Pages → Source** must be set to
+**GitHub Actions**.
 
 ## License
 
-Website source licensed under [AGPL-3.0](LICENSE).
+Website source licensed under [AGPL-3.0-or-later](LICENSE).
