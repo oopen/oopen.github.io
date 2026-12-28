@@ -65,10 +65,10 @@ howItWorks:
       Open the party screen on a TV or second display to show what's playing, what's next and
       how to join.
 roadmap:
-  - title: v0.1.0 — available now
+  - title: "{tag} — available now"
     status: released
     description: >-
-      The first public release, ready for your next party on Linux, Windows and Android.
+      The latest public release, ready for your next party on Linux, Windows and Android.
       Download it above and start queuing.
   - title: macOS and iPhone
     status: planned
@@ -82,12 +82,16 @@ roadmap:
       GitHub repository to stay in the loop.
 gallery:
   - src: ../../assets/apps/party-player/01-master-console.webp
+    featured: true
+    label: Master
     caption: Master desktop — search results, live playback and Up next
     alt: >-
       Party Player Master desktop app showing search results for royalty free lofi, a running Now Playing
       panel with waveform and synced track metadata, a six-track Up next queue split across two rounds with
       BPM and style badges, and the invite QR code.
   - src: ../../assets/apps/party-player/11-party-screen.webp
+    featured: true
+    label: Party / TV screen
     caption: Party TV screen — live playback, lyrics and Up next
     alt: >-
       Party Player read-only party screen on a 16:9 TV layout showing the current track with waveform and
@@ -110,6 +114,8 @@ gallery:
       filter enabled at 8 minutes, with the Up next queue visible alongside.
   - src: ../../assets/apps/party-player/06-guest-search@2x.webp
     portrait: true
+    featured: true
+    label: Guest
     caption: Guest search on mobile (retina)
     alt: >-
       High-density capture of the Party Player guest search screen on mobile with search results,
@@ -152,12 +158,9 @@ gallery:
       track, waveform and synchronized lyrics.
 links:
   repo: https://github.com/oopen/party-player
-  download: https://github.com/oopen/party-player/releases/tag/v0.1.0
+  download: https://github.com/oopen/party-player/releases/latest
 ---
 
 Party Player turns any screen and a room full of phones into a shared jukebox. The host plays the
 music from one device, while guests scan a QR code to search and queue songs from their phone —
 no app to install — and vote together on what plays next.
-
-Version 0.1.0 is available now for Linux, Windows and Android. Apple devices (macOS and iPhone)
-aren't supported yet.

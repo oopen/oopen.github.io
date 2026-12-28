@@ -8,6 +8,7 @@ import Gallery from '../../components/Gallery.astro';
 import { statusMeta } from '../../lib/status';
 import { fetchLatestRelease, type ReleaseBuild } from '../../lib/github';
 import { SITE } from '../../data/site';
+import { FALLBACK_RELEASE_TAG } from '../../data/party-player';
 
 export async function getStaticPaths() {
   const apps = await getCollection('apps');
@@ -102,7 +103,8 @@ const archLabels: Record<string, Record<string, string>> = {
 function formatLabel(build: ReleaseBuild): string {
   if (build.kind === 'appimage') return 'AppImage';
   if (build.kind === 'apk') return 'APK';
-  if (build.kind === 'binary') return build.platform === 'windows' ? 'Installer' : 'Standalone app';
+  if (build.kind === 'nsis' || build.kind === 'msi') return 'Installer';
+  if (build.kind === 'binary') return 'Standalone app';
   return build.kind;
 }
 
@@ -123,18 +125,24 @@ const allBuilds: DownloadBuild[] = (manifest?.builds ?? []).map((build) => {
     archLabel: archLabels[build.platform]?.[build.arch] ?? build.arch,
     formatLabel: formatLabel(build),
     sizeLabel: formatBytes(build.size),
-    recommended: build.platform === 'linux' && build.kind === 'appimage',
+    recommended:
+      (build.platform === 'linux' && build.kind === 'appimage') ||
+      (build.platform === 'windows' && build.kind === 'nsis'),
   };
 });
 
-// Linux AppImages are the user-facing downloads; standalone Linux binaries stay in the developer section.
+// Show packaged builds when available; standalone binaries stay in the developer section.
+const packagedTargets = new Set(
+  allBuilds.filter((build) => build.kind !== 'binary').map((build) => `${build.platform}/${build.arch}`),
+);
 const downloadBuilds = allBuilds.filter(
-  (build) => !(build.platform === 'linux' && build.kind === 'binary'),
+  (build) => build.kind !== 'binary' || !packagedTargets.has(`${build.platform}/${build.arch}`),
 );
 
 const platformOrder = ['linux', 'windows', 'android', 'darwin'];
 const platformDescriptions: Record<string, string> = {
   linux: 'Portable AppImage builds — no installation needed.',
+  windows: 'Download and run the installer for your PC.',
   android: 'Choose the build that matches your phone or emulator.',
 };
 const groupedBuilds = Array.from(new Set(downloadBuilds.map((build) => build.platform)))
@@ -156,6 +164,12 @@ const osPlatforms = Array.from(
   new Set(allBuilds.map((build) => platformLabels[build.platform] ?? build.platform)),
 );
 const operatingSystem = osPlatforms.length > 0 ? osPlatforms.join(', ') : 'Linux, Windows, Android';
+const osListText =
+  osPlatforms.length > 1
+    ? `${osPlatforms.slice(0, -1).join(', ')} and ${osPlatforms[osPlatforms.length - 1]}`
+    : (osPlatforms[0] ?? 'Linux, Windows and Android');
+const currentTag = releaseTag ?? FALLBACK_RELEASE_TAG;
+const resolveTag = (text?: string) => text?.replaceAll('{tag}', currentTag);
 
 let sectionIndex = 0;
 const nextIndex = () => String(++sectionIndex).padStart(2, '0');
@@ -385,6 +399,10 @@ const jsonLd = [
         </div>
         <div class="prose-cyber hud-panel rounded-2xl p-6 sm:p-8">
           <Content />
+          <p>
+            <strong>{currentTag}</strong> is available now for {osListText}. Apple devices (macOS and
+            iPhone) aren't supported yet.
+          </p>
         </div>
       </div>
     </section>
@@ -560,7 +578,7 @@ const jsonLd = [
             </div>
             <p class="inline-flex items-center gap-2 rounded-full border border-violet-400/25 bg-violet-400/5 px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-violet-200">
               <span class="h-1.5 w-1.5 rounded-full bg-violet-300" />
-              Release {releaseTag ?? 'v0.1.0'} · Linux arm64
+              Release {currentTag} · Linux arm64
             </p>
           </div>
 
@@ -568,8 +586,7 @@ const jsonLd = [
 
           <p class="mt-5 flex items-start gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
             <span class="mt-1 h-1 w-1 shrink-0 rounded-full bg-violet-300/70" />
-            Screenshots captured from Party Player {releaseTag ?? 'v0.1.0'} (Linux arm64 release
-            build).
+            Screenshots captured from Party Player {currentTag} (Linux arm64 release build).
           </p>
         </section>
       )
@@ -624,7 +641,7 @@ const jsonLd = [
             Roadmap
           </p>
           <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Where it's heading
+            Releases &amp; what's next
           </h2>
         </div>
         {
@@ -634,10 +651,12 @@ const jsonLd = [
                 <li class="hud-panel rounded-xl p-5">
                   <div class="flex flex-wrap items-center gap-3">
                     <StatusBadge status={item.status} />
-                    <h3 class="text-base font-semibold text-white">{item.title}</h3>
+                    <h3 class="text-base font-semibold text-white">{resolveTag(item.title)}</h3>
                   </div>
                   {item.description && (
-                    <p class="mt-2 text-sm leading-relaxed text-slate-400">{item.description}</p>
+                    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+                      {resolveTag(item.description)}
+                    </p>
                   )}
                 </li>
               ))}

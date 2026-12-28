@@ -33,6 +33,8 @@ const apps = defineCollection({
             src: image(),
             alt: z.string(),
             caption: z.string().optional(),
+            label: z.string().optional(),
+            featured: z.boolean().default(false),
             portrait: z.boolean().default(false),
           }),
         )

@@ -2,11 +2,20 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
 import { SITE } from '../data/site';
+import { fetchLatestRelease } from '../lib/github';
+import {
+  PARTY_PLAYER_REPO,
+  FALLBACK_RELEASE_TAG,
+  VISUAL_PACK,
+} from '../data/party-player';
+
+const release = await fetchLatestRelease(PARTY_PLAYER_REPO);
+const releaseTag = release?.manifest?.tag ?? release?.tag ?? FALLBACK_RELEASE_TAG;
 
 const facts = [
   { label: 'Who', value: 'oOpen — alias of an independent developer' },
   { label: 'What', value: 'Open-source apps, built in public' },
-  { label: 'First app', value: 'Party Player v0.1.0 (released)' },
+  { label: 'First app', value: `Party Player ${releaseTag} (released)` },
   { label: 'GitHub', value: 'github.com/oopen', href: SITE.github },
 ];
 
@@ -22,6 +31,12 @@ const partyVisuals = [
     file: '11-party-screen.webp',
     caption: 'Party TV screen — live playback, lyrics and Up next',
     dimensions: '1600×900',
+  },
+  {
+    src: '/images/apps/party-player/06-guest-search@2x.webp',
+    file: '06-guest-search@2x.webp',
+    caption: 'Guest search on mobile (retina)',
+    dimensions: '780×1688',
   },
   {
     src: '/images/apps/party-player/10-guest-desktop.webp',
@@ -40,12 +55,6 @@ const partyVisuals = [
     file: '03-master-settings.webp',
     caption: 'Master settings — Search duration filter, Auto-DJ and ReccoBeats',
     dimensions: '1600×1000',
-  },
-  {
-    src: '/images/apps/party-player/06-guest-search@2x.webp',
-    file: '06-guest-search@2x.webp',
-    caption: 'Guest search on mobile (retina)',
-    dimensions: '780×1688',
   },
   {
     src: '/images/apps/party-player/07-guest-queue@2x.webp',
@@ -88,8 +97,8 @@ const partyVisuals = [
 
 <BaseLayout
   title="Press kit"
-  description="Press kit for Party Player v0.1.0 and oOpen: facts, screenshots and downloadable media assets for articles, videos and posts."
-  imageAlt="oOpen press kit — Party Player v0.1.0 screenshots and facts"
+  description={`Press kit for Party Player ${releaseTag} and oOpen: facts, screenshots and downloadable media assets for articles, videos and posts.`}
+  imageAlt={`oOpen press kit — Party Player ${releaseTag} screenshots and facts`}
 >
   <section class="container-page pb-14 pt-16 md:pb-20 md:pt-24">
     <p class="label-mono">// Press kit</p>
@@ -99,8 +108,8 @@ const partyVisuals = [
       Press &amp; <span class="text-gradient">media</span>
     </h1>
     <p class="mt-5 max-w-2xl text-lg leading-relaxed text-slate-400">
-      Facts about oOpen and downloadable Party Player v0.1.0 screenshots for articles, videos and
-      posts.
+      Facts about oOpen and downloadable Party Player {releaseTag} screenshots for articles, videos
+      and posts.
     </p>
   </section>
 
@@ -174,9 +183,9 @@ const partyVisuals = [
             Screenshots
           </h2>
           <p class="mt-4 text-sm leading-relaxed text-slate-400">
-            Captured from Party Player v0.1.0 on Linux arm64. Every image comes from the public
-            v0.1.0 release build — the mobile Master views are the responsive Master layout, not
-            an Android emulator.
+            Captured from Party Player {VISUAL_PACK.version} on Linux arm64. Every image comes from
+            the public {VISUAL_PACK.version} release build — the mobile Master views are the
+            responsive Master layout, not an Android emulator.
           </p>
           <a href="/press/party-player-visuals.zip" download class="btn btn-primary mt-6">
             <Icon name="download" class="h-4 w-4" />
@@ -227,9 +236,10 @@ const partyVisuals = [
         <ul class="mt-4 space-y-2.5 text-sm leading-relaxed text-slate-400">
           <li class="flex gap-2.5">
             <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-cyan-300"></span>
-            Screenshots come from the public Party Player v0.1.0 release build on Linux arm64
-            (commit <span class="font-mono text-slate-300">e2066ba</span>). Master mobile views use
-            the responsive Master layout in a narrowed native window, not an Android emulator.
+            Screenshots come from the public Party Player {VISUAL_PACK.version} release build on
+            Linux arm64 (commit{' '}
+            <span class="font-mono text-slate-300">{VISUAL_PACK.commit}</span>). Master mobile views
+            use the responsive Master layout in a narrowed native window, not an Android emulator.
           </li>
           <li class="flex gap-2.5">
             <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-cyan-300"></span>

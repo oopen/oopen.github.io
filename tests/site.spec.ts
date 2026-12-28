@@ -94,8 +94,18 @@ test('gallery lightbox opens, navigates with keyboard and closes', async ({ page
   const dialog = page.locator('#gallery-lightbox');
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('[data-lightbox-counter]')).toHaveText('01 / 12');
+  await expect(dialog.locator('[data-lightbox-caption]')).toHaveText(
+    'Master desktop — search results, live playback and Up next',
+  );
   await page.keyboard.press('ArrowRight');
   await expect(dialog.locator('[data-lightbox-counter]')).toHaveText('02 / 12');
+  await expect(dialog.locator('[data-lightbox-caption]')).toHaveText(
+    'Party TV screen — live playback, lyrics and Up next',
+  );
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog.locator('[data-lightbox-counter]')).toHaveText('03 / 12');
+  await expect(dialog.locator('[data-lightbox-caption]')).toHaveText('Guest search on mobile (retina)');
+  await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   await expect(dialog.locator('[data-lightbox-counter]')).toHaveText('01 / 12');
   await dialog.getByRole('button', { name: 'Close image viewer' }).click();
@@ -107,18 +117,34 @@ test('Party Player gallery and press kit use the v0.1.0 release visual pack', as
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/apps/party-player/');
+  const tag = await page.locator('[data-release-tag]').getAttribute('data-release-tag');
 
   const gallery = page.locator('#gallery');
-  await expect(gallery).toContainText('Release v0.1.0 · Linux arm64');
+  await expect(gallery).toContainText(`Release ${tag} · Linux arm64`);
   await expect(gallery).toContainText(
-    'Screenshots captured from Party Player v0.1.0 (Linux arm64 release build).',
+    `Screenshots captured from Party Player ${tag} (Linux arm64 release build).`,
   );
   await expect(gallery).not.toContainText('development build');
   await expect(gallery.locator('.gallery-trigger')).toHaveCount(12);
   await expect(gallery.locator('.gallery-trigger img')).toHaveCount(12);
+  await expect(gallery).toContainText('More screenshots');
   await expect(gallery).toContainText('Master desktop — search results, live playback and Up next');
   await expect(gallery).toContainText('Party screen on mobile (retina)');
   expect(await gallery.innerHTML()).not.toMatch(/04-party-screen|02-guest-search|03-guest-now-playing/);
+
+  // The three app modes (Master, Party/TV screen, Guest) are featured first.
+  const featured = gallery.locator('[data-featured-visual]');
+  await expect(featured).toHaveCount(3);
+  const featuredLabels = await featured
+    .locator('.label-mono')
+    .evaluateAll((nodes) => nodes.map((node) => (node.textContent ?? '').trim()));
+  expect(featuredLabels).toEqual(['Master', 'Party / TV screen', 'Guest']);
+  const featuredAlts = await featured
+    .locator('.gallery-trigger img')
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('alt') ?? ''));
+  expect(featuredAlts[0]).toContain('Master desktop app');
+  expect(featuredAlts[1]).toContain('read-only party screen');
+  expect(featuredAlts[2]).toContain('guest search');
 
   await page.goto('/press/');
   const visuals = page.locator('main figure');
@@ -127,13 +153,18 @@ test('Party Player gallery and press kit use the v0.1.0 release visual pack', as
     .locator('main figure a[download]')
     .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('download') ?? ''));
   expect(downloadNames).toHaveLength(12);
+  expect(downloadNames.slice(0, 3)).toEqual([
+    '01-master-console.webp',
+    '11-party-screen.webp',
+    '06-guest-search@2x.webp',
+  ]);
   for (const name of [
     '01-master-console.webp',
     '11-party-screen.webp',
+    '06-guest-search@2x.webp',
     '10-guest-desktop.webp',
     '02-master-now-playing.webp',
     '03-master-settings.webp',
-    '06-guest-search@2x.webp',
     '07-guest-queue@2x.webp',
     '08-guest-now-playing@2x.webp',
     '09-guest-skip-vote@2x.webp',
@@ -154,13 +185,19 @@ test('Party Player gallery and press kit use the v0.1.0 release visual pack', as
     'href',
     '/press/party-player-visuals.zip',
   );
+  // Capture provenance stays pinned to the v0.1.0 visual pack.
   await expect(page.locator('main')).toContainText('Captured from Party Player v0.1.0 on Linux arm64');
-  await expect(page.locator('main')).toContainText('Party Player v0.1.0 (released)');
+  // The current release tag is dynamic.
+  await expect(page.locator('main')).toContainText(`Party Player ${tag} (released)`);
   await expect(page.locator('main')).toContainText(
     'Every visible invite QR code encodes the public page',
   );
   await expect(page.locator('main')).not.toContainText('development build');
   await expect(page.locator('main')).not.toContainText('04-party-screen.webp');
+
+  // Home roadmap reflects the current release tag too.
+  await page.goto('/');
+  await expect(page.locator('section#roadmap')).toContainText(`Party Player ${tag}`);
 });
 
 test('apps page filters by status', async ({ page }) => {
@@ -221,6 +258,13 @@ test('Party Player page highlights the matching download and hides technical det
   expect(tag).toMatch(/^v\d+\.\d+\.\d+/);
   await expect(statusStrip).toContainText(tag!);
 
+  await expect(page.locator('#overview')).toContainText(
+    `${tag} is available now for Linux, Windows and Android.`,
+  );
+  const roadmap = page.locator('section#roadmap');
+  await expect(roadmap).toContainText("Releases & what's next");
+  await expect(roadmap).toContainText(`${tag} — available now`);
+
   const downloadCta = page.locator('[data-release-download]');
   await expect(downloadCta).toContainText(`Download ${tag}`);
   await expect(downloadCta).toHaveAttribute('href', '#downloads');
@@ -255,8 +299,12 @@ test('Party Player page highlights the matching download and hides technical det
   expect(buildNames).not.toContain(`party-player-master-linux-arm64-${tag}`);
   expect(buildNames).toContain(`party-player-master-linux-amd64-${tag}.AppImage`);
   expect(buildNames).toContain(`party-player-master-linux-arm64-${tag}.AppImage`);
-  expect(buildNames).toContain(`party-player-master-windows-x64-${tag}.exe`);
-  expect(buildNames).toContain(`party-player-master-windows-arm64-${tag}.exe`);
+  const windowsNames = await downloads
+    .locator('[data-download-group][data-platform="windows"] [data-build-name]')
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-build-name') ?? ''));
+  expect(windowsNames).toHaveLength(2);
+  expect(windowsNames.some((name) => /^party-player-master-windows-x64-v[\d.]+(-setup)?\.exe$/.test(name))).toBe(true);
+  expect(windowsNames.some((name) => /^party-player-master-windows-arm64-v[\d.]+(-setup)?\.exe$/.test(name))).toBe(true);
   expect(buildNames).toContain(`party-player-master-android-arm64-${tag}.apk`);
   expect(buildNames).toContain(`party-player-master-android-armv7-${tag}.apk`);
   expect(buildNames).toContain(`party-player-master-android-x86_64-${tag}.apk`);
@@ -394,13 +442,14 @@ test('Party Player page has a developer section with source and release assets',
   );
 
   const targets = developers.locator('[data-release-targets] li');
-  await expect(targets).toHaveCount(10);
+  const targetCount = await targets.count();
+  expect(targetCount).toBeGreaterThanOrEqual(10);
   const targetLinks = developers.locator('[data-release-targets] a[data-dev-target]');
-  await expect(targetLinks).toHaveCount(10);
+  await expect(targetLinks).toHaveCount(targetCount);
   const targetHrefs = await targetLinks.evaluateAll((nodes) =>
     nodes.map((node) => node.getAttribute('href') ?? ''),
   );
-  expect(new Set(targetHrefs).size).toBe(10);
+  expect(new Set(targetHrefs).size).toBe(targetCount);
   for (const href of targetHrefs) expect(href.startsWith(baseDownload)).toBe(true);
   await expect(
     developers.locator(`a[data-dev-target="party-player-master-linux-amd64-${tag}"]`),

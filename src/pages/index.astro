@@ -7,8 +7,13 @@ import AppCard from '../components/AppCard.astro';
 import SectionHeader from '../components/SectionHeader.astro';
 import { statusMeta, type AppStatus } from '../lib/status';
 import { SITE } from '../data/site';
+import { fetchLatestRelease } from '../lib/github';
+import { PARTY_PLAYER_REPO, FALLBACK_RELEASE_TAG } from '../data/party-player';
 
 const apps = (await getCollection('apps')).sort((a, b) => a.data.order - b.data.order);
+const partyPlayerRelease = await fetchLatestRelease(PARTY_PLAYER_REPO);
+const partyPlayerTag =
+  partyPlayerRelease?.manifest?.tag ?? partyPlayerRelease?.tag ?? FALLBACK_RELEASE_TAG;
 const posts = (await getCollection('devlog'))
   .filter((post) => !post.data.draft)
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
@@ -51,7 +56,7 @@ interface RoadmapItem {
 const roadmap: RoadmapItem[] = [
   {
     status: 'released',
-    title: 'Party Player v0.1.0',
+    title: `Party Player ${partyPlayerTag}`,
     description:
       'Out now for Linux, Windows and Android — a democratic party music player with fair rounds, skip voting, Auto-DJ and a TV screen.',
     href: '/apps/party-player/',
