@@ -154,9 +154,17 @@ links and anchors on every built page.
 
 ## Deployment
 
-Pushing to `master` triggers `.github/workflows/deploy.yml`, which checks, builds and deploys the
-site to GitHub Pages. In the repository settings, **Settings → Pages → Source** must be set to
-**GitHub Actions**.
+`.github/workflows/deploy.yml` checks, builds and deploys the site to GitHub Pages when:
+
+- `master` is pushed;
+- the workflow is started manually (`workflow_dispatch`);
+- a `party-player-release` `repository_dispatch` event is received — sent by the Party Player
+  release workflow after a new version is published, using the `SITE_DISPATCH_TOKEN` secret
+  (fine-grained PAT scoped to this repository with **Contents: Read and write**).
+
+The build fetches the latest GitHub release and its manifest, so a dispatched deploy publishes the
+new version, download links, JSON-LD, sitemap `lastmod` and metadata automatically. In the
+repository settings, **Settings → Pages → Source** must be set to **GitHub Actions**.
 
 ## License
 
