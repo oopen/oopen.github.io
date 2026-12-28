@@ -4,8 +4,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../../components/Icon.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import AppVisual from '../../components/AppVisual.astro';
+import AppSectionHeader from '../../components/AppSectionHeader.astro';
 import Gallery from '../../components/Gallery.astro';
 import { statusMeta } from '../../lib/status';
+import { toIconName, type IconName } from '../../lib/icons';
 import { fetchLatestRelease, type ReleaseBuild } from '../../lib/github';
 import { SITE } from '../../data/site';
 import { FALLBACK_RELEASE_TAG } from '../../data/party-player';
@@ -82,6 +84,12 @@ const platformLabels: Record<string, string> = {
   android: 'Android',
   darwin: 'macOS',
 };
+const platformIcons: Record<string, IconName> = {
+  linux: 'linux',
+  windows: 'windows',
+  android: 'android',
+  darwin: 'laptop',
+};
 
 const archLabels: Record<string, Record<string, string>> = {
   linux: {
@@ -154,11 +162,17 @@ const groupedBuilds = Array.from(new Set(downloadBuilds.map((build) => build.pla
   .map((platform) => ({
     platform,
     label: platformLabels[platform] ?? platform,
+    icon: platformIcons[platform] ?? ('desktop' as IconName),
     description: platformDescriptions[platform],
     builds: downloadBuilds.filter((build) => build.platform === platform),
   }));
 
 const hasDownloads = groupedBuilds.length > 0;
+const availablePlatforms = groupedBuilds.map((group) => ({
+  platform: group.platform,
+  label: group.label,
+  icon: group.icon,
+}));
 
 const osPlatforms = Array.from(
   new Set(allBuilds.map((build) => platformLabels[build.platform] ?? build.platform)),
@@ -269,6 +283,19 @@ const jsonLd = [
         </h1>
         <p class="mt-5 text-lg font-medium text-cyan-200/90 sm:text-xl">{tagline}</p>
         <p class="mt-4 max-w-xl text-base leading-relaxed text-slate-400">{description}</p>
+
+        {
+          availablePlatforms.length > 0 && (
+            <div class="mt-5 flex flex-wrap items-center gap-2" aria-label="Available platforms">
+              {availablePlatforms.map((platform) => (
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-300">
+                  <Icon name={platform.icon} class="h-3.5 w-3.5 text-cyan-300" />
+                  {platform.label}
+                </span>
+              ))}
+            </div>
+          )
+        }
 
         <div class="mt-8 flex flex-wrap gap-3">
           {
@@ -387,16 +414,12 @@ const jsonLd = [
     <!-- OVERVIEW -->
     <section id="overview" class="scroll-mt-24" data-reveal>
       <div class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
-        <div>
-          <p class="label-mono">
-            <span class="text-violet-300">{overviewIndex}</span>
-            <span class="text-slate-600">//</span>
-            Overview
-          </p>
-          <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            What is {name}?
-          </h2>
-        </div>
+        <AppSectionHeader
+          index={overviewIndex}
+          label="Overview"
+          title={`What is ${name}?`}
+          icon="info"
+        />
         <div class="prose-cyber hud-panel rounded-2xl p-6 sm:p-8">
           <Content />
           <p>
@@ -413,14 +436,12 @@ const jsonLd = [
         <section id="downloads" class="scroll-mt-24" data-reveal data-downloads-section>
           <div class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
             <div>
-              <p class="label-mono">
-                <span class="text-violet-300">{downloadsIndex}</span>
-                <span class="text-slate-600">//</span>
-                Downloads
-              </p>
-              <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                Download {releaseTag}
-              </h2>
+              <AppSectionHeader
+                index={downloadsIndex ?? ''}
+                label="Downloads"
+                title={`Download ${releaseTag}`}
+                icon="download"
+              />
               <p class="mt-4 text-sm leading-relaxed text-slate-400">
                 Choose the download that matches your device. Files come straight from the
                 official GitHub release.
@@ -468,11 +489,15 @@ const jsonLd = [
                   <div class="border-b border-white/5 px-5 py-3.5">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                       <div class="flex flex-wrap items-center gap-2.5">
+                        <span class="icon-chip icon-chip-sm" aria-hidden="true">
+                          <Icon name={group.icon} class="h-4 w-4" />
+                        </span>
                         <h3 class="text-base font-semibold text-white">{group.label}</h3>
                         <span
-                          class="hidden rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-cyan-200"
+                          class="hidden items-center gap-1 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-cyan-200 [&:not(.hidden)]:inline-flex"
                           data-recommended
                         >
+                          <Icon name="star" class="h-3 w-3" />
                           For your device
                         </span>
                       </div>
@@ -535,23 +560,28 @@ const jsonLd = [
       howIndex && (
         <section id="how-it-works" class="scroll-mt-24" data-reveal>
           <div class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
-            <div>
-              <p class="label-mono">
-                <span class="text-violet-300">{howIndex}</span>
-                <span class="text-slate-600">//</span>
-                How it works
-              </p>
-              <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                Three roles, one party
-              </h2>
-            </div>
+            <AppSectionHeader
+              index={howIndex ?? ''}
+              label="How it works"
+              title="Three roles, one party"
+              icon="layers"
+            />
             <ol class="grid gap-4 sm:grid-cols-3">
               {howItWorks.map((role, index) => (
-                <li class="hud-panel flex flex-col rounded-xl p-5">
-                  <span class="font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-violet-300">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <h3 class="mt-3 text-base font-semibold text-white">{role.title}</h3>
+                <li class="hud-panel relative flex flex-col overflow-hidden rounded-xl p-5">
+                  <Icon
+                    name={toIconName(role.icon, 'sparkles')}
+                    class="pointer-events-none absolute -right-3 -top-3 h-20 w-20 text-white/[0.04]"
+                  />
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-violet-300">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <span class="icon-chip icon-chip-md" aria-hidden="true">
+                      <Icon name={toIconName(role.icon, 'sparkles')} class="h-5 w-5" />
+                    </span>
+                  </div>
+                  <h3 class="mt-4 text-base font-semibold text-white">{role.title}</h3>
                   <p class="mt-2 text-sm leading-relaxed text-slate-400">{role.description}</p>
                 </li>
               ))}
@@ -566,16 +596,12 @@ const jsonLd = [
       galleryIndex && (
         <section id="gallery" class="scroll-mt-24" data-reveal>
           <div class="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p class="label-mono">
-                <span class="text-violet-300">{galleryIndex}</span>
-                <span class="text-slate-600">//</span>
-                Gallery
-              </p>
-              <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                See it in action
-              </h2>
-            </div>
+            <AppSectionHeader
+              index={galleryIndex ?? ''}
+              label="Gallery"
+              title="See it in action"
+              icon="image"
+            />
             <p class="inline-flex items-center gap-2 rounded-full border border-violet-400/25 bg-violet-400/5 px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-violet-200">
               <span class="h-1.5 w-1.5 rounded-full bg-violet-300" />
               Release {currentTag} · Linux arm64
@@ -595,22 +621,25 @@ const jsonLd = [
     <!-- FEATURES -->
     <section id="features" class="scroll-mt-24" data-reveal>
       <div class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
-        <div>
-          <p class="label-mono">
-            <span class="text-violet-300">{featuresIndex}</span>
-            <span class="text-slate-600">//</span>
-            Features
-          </p>
-          <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Why you'll love it
-          </h2>
-        </div>
+        <AppSectionHeader
+          index={featuresIndex}
+          label="Features"
+          title="Why you'll love it"
+          icon="sparkles"
+        />
         {
           features.length > 0 ? (
             <div class="grid gap-4 sm:grid-cols-2">
               {features.map((feature) => (
-                <div class="hud-panel rounded-xl p-5">
-                  <h3 class="text-base font-semibold text-white">{feature.title}</h3>
+                <div class="hud-panel relative overflow-hidden rounded-xl p-5">
+                  <Icon
+                    name={toIconName(feature.icon, 'sparkles')}
+                    class="pointer-events-none absolute -right-3 -top-3 h-20 w-20 text-white/[0.04]"
+                  />
+                  <span class="icon-chip icon-chip-md" aria-hidden="true">
+                    <Icon name={toIconName(feature.icon, 'sparkles')} class="h-5 w-5" />
+                  </span>
+                  <h3 class="mt-4 text-base font-semibold text-white">{feature.title}</h3>
                   <p class="mt-2 text-sm leading-relaxed text-slate-400">{feature.description}</p>
                 </div>
               ))}
@@ -634,22 +663,21 @@ const jsonLd = [
     <!-- ROADMAP -->
     <section id="roadmap" class="scroll-mt-24" data-reveal>
       <div class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
-        <div>
-          <p class="label-mono">
-            <span class="text-violet-300">{roadmapIndex}</span>
-            <span class="text-slate-600">//</span>
-            Roadmap
-          </p>
-          <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Releases &amp; what's next
-          </h2>
-        </div>
+        <AppSectionHeader
+          index={roadmapIndex}
+          label="Roadmap"
+          title="Releases & what's next"
+          icon="map"
+        />
         {
           roadmap.length > 0 ? (
             <ol class="space-y-4">
               {roadmap.map((item) => (
                 <li class="hud-panel rounded-xl p-5">
                   <div class="flex flex-wrap items-center gap-3">
+                    <span class="icon-chip icon-chip-sm" aria-hidden="true">
+                      <Icon name={toIconName(item.icon, 'flag')} class="h-4 w-4" />
+                    </span>
                     <StatusBadge status={item.status} />
                     <h3 class="text-base font-semibold text-white">{resolveTag(item.title)}</h3>
                   </div>
@@ -682,16 +710,12 @@ const jsonLd = [
       developerIndex && (links.repo || release) && (
         <section id="developers" class="scroll-mt-24" data-reveal data-developers-section>
           <div class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
-            <div>
-              <p class="label-mono">
-                <span class="text-violet-300">{developerIndex}</span>
-                <span class="text-slate-600">//</span>
-                For developers
-              </p>
-              <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                Under the hood
-              </h2>
-            </div>
+            <AppSectionHeader
+              index={developerIndex ?? ''}
+              label="For developers"
+              title="Under the hood"
+              icon="terminal"
+            />
 
             <div class="hud-panel space-y-6 rounded-2xl p-6 sm:p-8">
               <p class="text-sm leading-relaxed text-slate-400">

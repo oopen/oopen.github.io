@@ -46,7 +46,12 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <section class="container-page pb-16 pt-16 md:pb-20 md:pt-24">
-    <p class="label-mono">// Apps</p>
+    <div class="flex items-center gap-2.5">
+      <span class="icon-chip icon-chip-sm" aria-hidden="true">
+        <Icon name="grid" class="h-4 w-4" />
+      </span>
+      <p class="label-mono">// Apps</p>
+    </div>
     <h1 class="mt-5 text-4xl font-bold leading-[1.05] tracking-tight text-white sm:text-5xl md:text-6xl">
       Apps from the <span class="text-gradient">lab</span>
     </h1>
@@ -103,7 +108,10 @@ const jsonLd = [
         class="hud-panel relative flex h-full flex-col justify-between rounded-2xl border-dashed border-white/10 bg-white/[0.02] p-6 sm:p-8"
       >
         <div>
-          <p class="label-mono">
+          <p class="label-mono flex items-center gap-2">
+            <span class="icon-chip icon-chip-sm" aria-hidden="true">
+              <Icon name="plus" class="h-3.5 w-3.5" />
+            </span>
             <span class="text-slate-600">//</span> Next up
           </p>
           <h2 class="mt-4 text-2xl font-bold tracking-tight text-white">More apps on the way</h2>

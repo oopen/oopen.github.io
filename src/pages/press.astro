@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
+import SectionHeader from '../components/SectionHeader.astro';
 import { SITE } from '../data/site';
 import { fetchLatestRelease } from '../lib/github';
 import {
@@ -117,16 +118,7 @@ const partyVisuals = [
     <!-- ABOUT -->
     <section data-reveal>
       <div class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
-        <div>
-          <p class="label-mono">
-            <span class="text-violet-300">01</span>
-            <span class="text-slate-600">//</span>
-            About
-          </p>
-          <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            About oOpen
-          </h2>
-        </div>
+        <SectionHeader index="01" label="About" title="About oOpen" icon="users" />
 
         <div class="hud-panel space-y-5 rounded-2xl p-6 sm:p-8">
           <p class="text-base leading-relaxed text-slate-300">
@@ -174,14 +166,7 @@ const partyVisuals = [
     <section data-reveal>
       <div class="grid gap-6 lg:grid-cols-[0.4fr_1fr] lg:gap-10">
         <div>
-          <p class="label-mono">
-            <span class="text-violet-300">02</span>
-            <span class="text-slate-600">//</span>
-            Party Player
-          </p>
-          <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Screenshots
-          </h2>
+          <SectionHeader index="02" label="Party Player" title="Screenshots" icon="image" />
           <p class="mt-4 text-sm leading-relaxed text-slate-400">
             Captured from Party Player {VISUAL_PACK.version} on Linux arm64. Every image comes from
             the public {VISUAL_PACK.version} release build — the mobile Master views are the
@@ -232,7 +217,12 @@ const partyVisuals = [
     <!-- NOTES -->
     <section data-reveal>
       <div class="hud-panel rounded-2xl p-6 sm:p-8">
-        <h2 class="text-xl font-bold tracking-tight text-white">Usage notes</h2>
+        <div class="flex items-center gap-2.5">
+          <span class="icon-chip icon-chip-sm" aria-hidden="true">
+            <Icon name="info" class="h-4 w-4" />
+          </span>
+          <h2 class="text-xl font-bold tracking-tight text-white">Usage notes</h2>
+        </div>
         <ul class="mt-4 space-y-2.5 text-sm leading-relaxed text-slate-400">
           <li class="flex gap-2.5">
             <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-cyan-300"></span>

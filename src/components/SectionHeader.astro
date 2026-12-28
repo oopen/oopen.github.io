@@ -1,20 +1,33 @@
 ---
+import Icon from './Icon.astro';
+import type { IconName } from '../lib/icons';
+
 interface Props {
   index: string;
   label: string;
   title: string;
   description?: string;
+  icon?: IconName;
 }
 
-const { index, label, title, description } = Astro.props;
+const { index, label, title, description, icon } = Astro.props;
 ---
 
 <div class="max-w-2xl">
-  <p class="label-mono">
-    <span class="text-violet-300">{index}</span>
-    <span class="text-slate-600">//</span>
-    {label}
-  </p>
+  <div class="flex items-center gap-2.5">
+    {
+      icon && (
+        <span class="icon-chip icon-chip-sm" aria-hidden="true">
+          <Icon name={icon} class="h-4 w-4" />
+        </span>
+      )
+    }
+    <p class="label-mono">
+      <span class="text-violet-300">{index}</span>
+      <span class="text-slate-600">//</span>
+      {label}
+    </p>
+  </div>
   <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
     {title}
   </h2>

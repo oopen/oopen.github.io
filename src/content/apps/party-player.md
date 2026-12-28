@@ -21,62 +21,76 @@ license: AGPL-3.0-or-later
 updated: 2026-12-28
 features:
   - title: Everyone gets a turn
+    icon: scale
     description: >-
       Each guest can have one song waiting at a time, so the queue stays fair and nobody takes
       over the playlist.
   - title: Vote to skip
+    icon: vote
     description: >-
       Don't like the current track? The room decides together — one vote per person, a simple
       majority and a short grace period so the music keeps flowing.
   - title: Join in seconds
+    icon: qr
     description: >-
       Scan the QR code and you're in. Guests use their phone's browser — no app to install and
       no account to create.
   - title: One simple host screen
+    icon: sliders
     description: >-
       Search, play, adjust the volume and keep an eye on the queue from a single dark, focused
       dashboard.
   - title: Big-screen party view
+    icon: tv
     description: >-
       Show album art, song progress, what's coming next and the invite QR on any TV or second
       screen.
   - title: Smooth transitions
+    icon: mix
     description: >-
       Choose how tracks flow into each other, from clean cuts to automatic mixes that keep the
       party moving.
   - title: A queue that keeps the vibe
+    icon: wave
     description: >-
       Upcoming songs are arranged by tempo and style, so the music stays in sync with the room.
   - title: Invite everyone
+    icon: wifi
     description: >-
       Friends on the same Wi-Fi join instantly, and a shareable link lets guests elsewhere join
       in too.
 howItWorks:
   - title: Host device
+    icon: speaker
     description: >-
       Run Party Player on the computer connected to the speakers. It plays the music, hosts the
       party and keeps everyone in sync.
   - title: Guests
+    icon: smartphone
     description: >-
       Scan the QR code, pick a nickname and join from your phone's browser. Search for songs, add
       them to the queue and vote on skips.
   - title: TV screen
+    icon: tv
     description: >-
       Open the party screen on a TV or second display to show what's playing, what's next and
       how to join.
 roadmap:
   - title: "{tag} — available now"
     status: released
+    icon: check
     description: >-
       The latest public release, ready for your next party on Linux, Windows and Android.
       Download it above and start queuing.
   - title: macOS and iPhone
     status: planned
+    icon: laptop
     description: >-
       Apple devices aren't supported yet. macOS and iOS versions are left open to community
       contributors.
   - title: What's next
     status: planned
+    icon: sparkles
     description: >-
       New features, polish and fixes will arrive in future updates. Follow the devlog or the
       GitHub repository to stay in the loop.
@@ -84,6 +98,7 @@ gallery:
   - src: ../../assets/apps/party-player/01-master-console.webp
     featured: true
     label: Master
+    icon: sliders
     caption: Master desktop — search results, live playback and Up next
     alt: >-
       Party Player Master desktop app showing search results for royalty free lofi, a running Now Playing
@@ -92,6 +107,7 @@ gallery:
   - src: ../../assets/apps/party-player/11-party-screen.webp
     featured: true
     label: Party / TV screen
+    icon: tv
     caption: Party TV screen — live playback, lyrics and Up next
     alt: >-
       Party Player read-only party screen on a 16:9 TV layout showing the current track with waveform and
@@ -116,6 +132,7 @@ gallery:
     portrait: true
     featured: true
     label: Guest
+    icon: smartphone
     caption: Guest search on mobile (retina)
     alt: >-
       High-density capture of the Party Player guest search screen on mobile with search results,

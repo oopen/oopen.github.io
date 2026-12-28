@@ -6,6 +6,7 @@ import StatusBadge from '../components/StatusBadge.astro';
 import AppCard from '../components/AppCard.astro';
 import SectionHeader from '../components/SectionHeader.astro';
 import { statusMeta, type AppStatus } from '../lib/status';
+import { toIconName } from '../lib/icons';
 import { SITE } from '../data/site';
 import { fetchLatestRelease } from '../lib/github';
 import { PARTY_PLAYER_REPO, FALLBACK_RELEASE_TAG } from '../data/party-player';
@@ -51,12 +52,14 @@ interface RoadmapItem {
   description: string;
   href?: string;
   linkLabel?: string;
+  icon?: string;
 }
 
 const roadmap: RoadmapItem[] = [
   {
     status: 'released',
     title: `Party Player ${partyPlayerTag}`,
+    icon: 'music',
     description:
       'Out now for Linux, Windows and Android — a democratic party music player with fair rounds, skip voting, Auto-DJ and a TV screen.',
     href: '/apps/party-player/',
@@ -65,18 +68,21 @@ const roadmap: RoadmapItem[] = [
   {
     status: 'planned',
     title: 'macOS and iPhone',
+    icon: 'laptop',
     description:
       'Apple platforms are not supported yet — macOS and iOS versions are left open to community contributors.',
   },
   {
     status: 'planned',
     title: 'Future releases',
+    icon: 'rocket',
     description:
       'New features, polish and fixes will arrive in future updates for Party Player.',
   },
   {
     status: 'exploring',
     title: 'More open-source apps',
+    icon: 'sparkles',
     description:
       'New ideas are on the whiteboard. Future projects will appear in the apps section as they take shape.',
   },
@@ -241,6 +247,7 @@ const roadmap: RoadmapItem[] = [
           index="01"
           label="Apps"
           title="Apps from the lab"
+          icon="grid"
           description="Every oOpen project is open source and built in public. Here's what's currently on the workbench."
         />
         <a
@@ -314,6 +321,7 @@ const roadmap: RoadmapItem[] = [
           index="02"
           label="Community"
           title="Open by design. Built together."
+          icon="users"
           description="oOpen is an independent, open-source workshop: the code is public, the process is transparent and everyone is welcome to follow along or contribute."
         />
         <a
@@ -354,6 +362,7 @@ const roadmap: RoadmapItem[] = [
         index="03"
         label="Roadmap"
         title="What's next"
+        icon="map"
         description="A look at what's brewing in the oOpen lab. Timelines will be shared as projects progress."
       />
 
@@ -368,6 +377,9 @@ const roadmap: RoadmapItem[] = [
               </span>
               <div class="hud-panel rounded-xl p-5 transition duration-300 hover:border-cyan-400/25 sm:p-6">
                 <div class="flex flex-wrap items-center gap-3">
+                  <span class="icon-chip icon-chip-sm" aria-hidden="true">
+                    <Icon name={toIconName(item.icon, 'flag')} class="h-4 w-4" />
+                  </span>
                   <StatusBadge status={item.status} />
                   <h3 class="text-lg font-semibold text-white">{item.title}</h3>
                 </div>
@@ -397,6 +409,7 @@ const roadmap: RoadmapItem[] = [
           index="04"
           label="Devlog"
           title="Notes from the lab"
+          icon="journal"
           description="Short updates from the oOpen workshop — previews, releases and what's next."
         />
         <div class="flex items-center gap-4">
@@ -422,6 +435,7 @@ const roadmap: RoadmapItem[] = [
           posts.map((post) => (
             <article class="hud-panel group relative flex h-full flex-col rounded-2xl p-6 transition duration-300 hover:-translate-y-1 hover:border-cyan-400/40 hover:shadow-[0_0_45px_-14px_rgba(34,211,238,0.45)]">
               <div class="flex flex-wrap items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
+                <Icon name="journal" class="h-3.5 w-3.5 text-cyan-300/80" />
                 <time datetime={post.data.pubDate.toISOString()}>
                   {dateFormatter.format(post.data.pubDate)}
                 </time>

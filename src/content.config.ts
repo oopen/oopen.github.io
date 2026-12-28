@@ -22,10 +22,10 @@ const apps = defineCollection({
       featured: z.boolean().default(false),
       updated: z.coerce.date().optional(),
       features: z
-        .array(z.object({ title: z.string(), description: z.string() }))
+        .array(z.object({ title: z.string(), description: z.string(), icon: z.string().optional() }))
         .default([]),
       howItWorks: z
-        .array(z.object({ title: z.string(), description: z.string() }))
+        .array(z.object({ title: z.string(), description: z.string(), icon: z.string().optional() }))
         .default([]),
       gallery: z
         .array(
@@ -34,6 +34,7 @@ const apps = defineCollection({
             alt: z.string(),
             caption: z.string().optional(),
             label: z.string().optional(),
+            icon: z.string().optional(),
             featured: z.boolean().default(false),
             portrait: z.boolean().default(false),
           }),
@@ -45,6 +46,7 @@ const apps = defineCollection({
             title: z.string(),
             status: z.enum(APP_STATUSES),
             description: z.string().optional(),
+            icon: z.string().optional(),
           }),
         )
         .default([]),

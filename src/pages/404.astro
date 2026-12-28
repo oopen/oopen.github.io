@@ -4,11 +4,16 @@ import Icon from '../components/Icon.astro';
 import { SITE } from '../data/site';
 
 const quickLinks = [
-  { href: '/', label: 'Home', description: 'Back to the oOpen lab' },
-  { href: '/apps/', label: 'Apps', description: 'Every open-source app' },
-  { href: '/apps/party-player/', label: 'Party Player', description: 'The first oOpen app' },
-  { href: '/devlog/', label: 'Devlog', description: 'Notes from the workshop' },
-];
+  { href: '/', label: 'Home', description: 'Back to the oOpen lab', icon: 'home' },
+  { href: '/apps/', label: 'Apps', description: 'Every open-source app', icon: 'grid' },
+  {
+    href: '/apps/party-player/',
+    label: 'Party Player',
+    description: 'The first oOpen app',
+    icon: 'music',
+  },
+  { href: '/devlog/', label: 'Devlog', description: 'Notes from the workshop', icon: 'journal' },
+] as const;
 ---
 
 <BaseLayout title="404 — Signal lost" description="Page not found." noindex>
@@ -27,9 +32,14 @@ const quickLinks = [
             href={link.href}
             class="hud-panel group flex items-center justify-between gap-4 rounded-xl px-5 py-4 text-left transition hover:border-cyan-400/40 hover:bg-cyan-400/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
           >
-            <span>
-              <span class="block text-sm font-semibold text-white">{link.label}</span>
-              <span class="mt-0.5 block text-xs text-slate-400">{link.description}</span>
+            <span class="flex items-center gap-3">
+              <span class="icon-chip icon-chip-sm" aria-hidden="true">
+                <Icon name={link.icon} class="h-4 w-4" />
+              </span>
+              <span>
+                <span class="block text-sm font-semibold text-white">{link.label}</span>
+                <span class="mt-0.5 block text-xs text-slate-400">{link.description}</span>
+              </span>
             </span>
             <Icon
               name="arrow-right"

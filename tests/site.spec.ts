@@ -607,6 +607,27 @@ test('SEO meta tags, Open Graph and structured data are complete', async ({ page
   );
 });
 
+test('sections and cards include decorative SVG icons', async ({ page }) => {
+  await page.goto('/apps/party-player/');
+  await expect(page.locator('#overview .icon-chip')).toHaveCount(1);
+  await expect(page.locator('#features .icon-chip')).toHaveCount(9);
+  await expect(page.locator('#how-it-works .icon-chip')).toHaveCount(4);
+  await expect(page.locator('#downloads [data-download-group] .icon-chip')).toHaveCount(3);
+  await expect(page.locator('#gallery [data-featured-visual] .label-mono svg')).toHaveCount(3);
+  await expect(page.locator('#roadmap .icon-chip')).toHaveCount(4);
+  await expect(page.locator('#developers .icon-chip')).toHaveCount(1);
+  expect(await page.locator('.icon-chip[aria-hidden="true"]').count()).toBeGreaterThan(10);
+
+  await page.goto('/');
+  await expect(page.locator('#apps .icon-chip')).toHaveCount(1);
+  await expect(page.locator('#community .icon-chip')).toHaveCount(1);
+  await expect(page.locator('#roadmap .icon-chip')).toHaveCount(5);
+  await expect(page.locator('#devlog .icon-chip')).toHaveCount(1);
+
+  await page.goto('/press/');
+  await expect(page.locator('main section .icon-chip')).toHaveCount(3);
+});
+
 test('home page header marks the active section while scrolling', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
