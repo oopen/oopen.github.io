@@ -88,18 +88,79 @@ test('gallery lightbox opens, navigates with keyboard and closes', async ({ page
 
   const triggers = page.locator('.gallery-trigger');
   await expect(triggers.first()).toBeVisible();
-  expect(await triggers.count()).toBeGreaterThanOrEqual(4);
+  expect(await triggers.count()).toBe(12);
 
   await triggers.first().click();
   const dialog = page.locator('#gallery-lightbox');
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('[data-lightbox-counter]')).toHaveText('01 / 04');
+  await expect(dialog.locator('[data-lightbox-counter]')).toHaveText('01 / 12');
   await page.keyboard.press('ArrowRight');
-  await expect(dialog.locator('[data-lightbox-counter]')).toHaveText('02 / 04');
+  await expect(dialog.locator('[data-lightbox-counter]')).toHaveText('02 / 12');
   await page.keyboard.press('ArrowLeft');
-  await expect(dialog.locator('[data-lightbox-counter]')).toHaveText('01 / 04');
+  await expect(dialog.locator('[data-lightbox-counter]')).toHaveText('01 / 12');
   await dialog.getByRole('button', { name: 'Close image viewer' }).click();
   await expect(dialog).toBeHidden();
+});
+
+test('Party Player gallery and press kit use the v0.1.0 release visual pack', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/apps/party-player/');
+
+  const gallery = page.locator('#gallery');
+  await expect(gallery).toContainText('Release v0.1.0 · Linux arm64');
+  await expect(gallery).toContainText(
+    'Screenshots captured from Party Player v0.1.0 (Linux arm64 release build).',
+  );
+  await expect(gallery).not.toContainText('development build');
+  await expect(gallery.locator('.gallery-trigger')).toHaveCount(12);
+  await expect(gallery.locator('.gallery-trigger img')).toHaveCount(12);
+  await expect(gallery).toContainText('Master desktop — search results, live playback and Up next');
+  await expect(gallery).toContainText('Party screen on mobile (retina)');
+  expect(await gallery.innerHTML()).not.toMatch(/04-party-screen|02-guest-search|03-guest-now-playing/);
+
+  await page.goto('/press/');
+  const visuals = page.locator('main figure');
+  await expect(visuals).toHaveCount(12);
+  const downloadNames = await page
+    .locator('main figure a[download]')
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('download') ?? ''));
+  expect(downloadNames).toHaveLength(12);
+  for (const name of [
+    '01-master-console.webp',
+    '11-party-screen.webp',
+    '10-guest-desktop.webp',
+    '02-master-now-playing.webp',
+    '03-master-settings.webp',
+    '06-guest-search@2x.webp',
+    '07-guest-queue@2x.webp',
+    '08-guest-now-playing@2x.webp',
+    '09-guest-skip-vote@2x.webp',
+    '04-master-mobile.webp',
+    '05-master-mobile-queue.webp',
+    '12-party-screen-mobile@2x.webp',
+  ]) {
+    expect(downloadNames).toContain(name);
+  }
+  for (const oldName of [
+    '04-party-screen.webp',
+    '02-guest-search.webp',
+    '03-guest-now-playing.webp',
+  ]) {
+    expect(downloadNames).not.toContain(oldName);
+  }
+  await expect(page.getByRole('link', { name: 'Download visuals (.zip)' })).toHaveAttribute(
+    'href',
+    '/press/party-player-visuals.zip',
+  );
+  await expect(page.locator('main')).toContainText('Captured from Party Player v0.1.0 on Linux arm64');
+  await expect(page.locator('main')).toContainText('Party Player v0.1.0 (released)');
+  await expect(page.locator('main')).toContainText(
+    'Every visible invite QR code encodes the public page',
+  );
+  await expect(page.locator('main')).not.toContainText('development build');
+  await expect(page.locator('main')).not.toContainText('04-party-screen.webp');
 });
 
 test('apps page filters by status', async ({ page }) => {
@@ -490,7 +551,7 @@ test('SEO meta tags, Open Graph and structured data are complete', async ({ page
   const sitemap = await request.get('/sitemap-0.xml');
   const sitemapXml = await sitemap.text();
   expect(sitemapXml).toMatch(
-    /<loc>https:\/\/oopen\.github\.io\/apps\/party-player\/<\/loc><lastmod>2026-12-27/,
+    /<loc>https:\/\/oopen\.github\.io\/apps\/party-player\/<\/loc><lastmod>2026-12-28/,
   );
   expect(sitemapXml).toMatch(
     /<loc>https:\/\/oopen\.github\.io\/devlog\/2026-12-26-welcome-to-oopen\/<\/loc><lastmod>2026-12-26/,

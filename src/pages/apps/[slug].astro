@@ -559,8 +559,8 @@ const jsonLd = [
               </h2>
             </div>
             <p class="inline-flex items-center gap-2 rounded-full border border-violet-400/25 bg-violet-400/5 px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-violet-200">
-              <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-violet-300" />
-              Preview · development build
+              <span class="h-1.5 w-1.5 rounded-full bg-violet-300" />
+              Release {releaseTag ?? 'v0.1.0'} · Linux arm64
             </p>
           </div>
 
@@ -568,7 +568,8 @@ const jsonLd = [
 
           <p class="mt-5 flex items-start gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
             <span class="mt-1 h-1 w-1 shrink-0 rounded-full bg-violet-300/70" />
-            Screenshots from a development build — UI and features may evolve.
+            Screenshots captured from Party Player {releaseTag ?? 'v0.1.0'} (Linux arm64 release
+            build).
           </p>
         </section>
       )

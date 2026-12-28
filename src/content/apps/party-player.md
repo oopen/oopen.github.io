@@ -18,7 +18,7 @@ icon: /logo.svg
 ogImage: /og/party-player.png
 ogImageAlt: Party Player — everyone picks the music at the party
 license: AGPL-3.0-or-later
-updated: 2026-12-27
+updated: 2026-12-28
 features:
   - title: Everyone gets a turn
     description: >-
@@ -82,27 +82,74 @@ roadmap:
       GitHub repository to stay in the loop.
 gallery:
   - src: ../../assets/apps/party-player/01-master-console.webp
-    caption: Host screen — search, now playing, up next and invite QR
+    caption: Master desktop — search results, live playback and Up next
     alt: >-
-      Party Player host screen showing search results with cover art and Add buttons, the current
-      track with artwork and waveform, an up-next queue split into rounds, and an invite QR code.
-  - src: ../../assets/apps/party-player/04-party-screen.webp
-    caption: TV screen — artwork, progress, up next and invite QR
+      Party Player Master desktop app showing search results for royalty free lofi, a running Now Playing
+      panel with waveform and synced track metadata, a six-track Up next queue split across two rounds with
+      BPM and style badges, and the invite QR code.
+  - src: ../../assets/apps/party-player/11-party-screen.webp
+    caption: Party TV screen — live playback, lyrics and Up next
     alt: >-
-      Party Player TV screen showing the current track artwork and waveform, the up-next queue
-      and an invite QR code.
-  - src: ../../assets/apps/party-player/02-guest-search@2x.webp
+      Party Player read-only party screen on a 16:9 TV layout showing the current track with waveform and
+      playback progress, synchronized lyrics, six queued tracks across two rounds with BPM badges, online
+      guests and the invite QR code.
+  - src: ../../assets/apps/party-player/10-guest-desktop.webp
+    caption: Guest web app in a desktop browser
+    alt: >-
+      Party Player guest web app centered in a desktop browser showing search results with cover art and
+      Queue buttons, duration-filter status, the fixed Now Playing bar and a Queue badge.
+  - src: ../../assets/apps/party-player/02-master-now-playing.webp
+    caption: Master — expanded Now Playing with synced lyrics
+    alt: >-
+      Party Player Master Now Playing dialog showing the current track, waveform with seek position,
+      playback controls, Auto-DJ controls and synchronized lyrics highlighting the current line.
+  - src: ../../assets/apps/party-player/03-master-settings.webp
+    caption: Master settings — Search duration filter, Auto-DJ and ReccoBeats
+    alt: >-
+      Party Player Master Settings page showing Smart Auto-DJ, ReccoBeats enrichment and the Search duration
+      filter enabled at 8 minutes, with the Up next queue visible alongside.
+  - src: ../../assets/apps/party-player/06-guest-search@2x.webp
     portrait: true
-    caption: Pick songs from your phone
+    caption: Guest search on mobile (retina)
     alt: >-
-      Mobile guest web app showing search results with cover art and Queue buttons, plus a fixed
-      now-playing bar.
-  - src: ../../assets/apps/party-player/03-guest-now-playing@2x.webp
+      High-density capture of the Party Player guest search screen on mobile with search results,
+      duration-filter status and the fixed Now Playing bar.
+  - src: ../../assets/apps/party-player/07-guest-queue@2x.webp
     portrait: true
-    caption: Now playing and skip vote
+    caption: Guest queue on mobile (retina)
     alt: >-
-      Mobile guest now-playing sheet showing track artwork, waveform, playback progress and an
-      open skip vote with vote counts and Skip/Keep buttons.
+      High-density capture of the Party Player guest Queue tab on mobile with six upcoming tracks across two
+      rounds and the fixed Now Playing bar.
+  - src: ../../assets/apps/party-player/08-guest-now-playing@2x.webp
+    portrait: true
+    caption: Guest Now Playing mobile (retina)
+    alt: >-
+      High-density capture of the Party Player guest Now Playing sheet on mobile showing artwork, waveform,
+      like button and synchronized lyrics.
+  - src: ../../assets/apps/party-player/09-guest-skip-vote@2x.webp
+    portrait: true
+    caption: Guest skip vote on mobile (retina)
+    alt: >-
+      High-density capture of the Party Player guest Skip vote card on mobile showing an open vote with
+      counts and vote controls.
+  - src: ../../assets/apps/party-player/04-master-mobile.webp
+    portrait: true
+    caption: Master mobile — search and live playback
+    alt: >-
+      Party Player Master mobile layout showing search results for royalty free lofi, the running Now
+      Playing card and an Up next button with six tracks queued.
+  - src: ../../assets/apps/party-player/05-master-mobile-queue.webp
+    portrait: true
+    caption: Master mobile — Up next across two rounds
+    alt: >-
+      Party Player Master mobile queue drawer listing six upcoming tracks in two fair rounds, with BPM, key
+      and style badges and the current track up next.
+  - src: ../../assets/apps/party-player/12-party-screen-mobile@2x.webp
+    portrait: true
+    caption: Party screen on mobile (retina)
+    alt: >-
+      High-density capture of the Party Player read-only party screen in a mobile layout showing the current
+      track, waveform and synchronized lyrics.
 links:
   repo: https://github.com/oopen/party-player
   download: https://github.com/oopen/party-player/releases/tag/v0.1.0

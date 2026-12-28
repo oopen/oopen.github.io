@@ -6,7 +6,7 @@ import { SITE } from '../data/site';
 const facts = [
   { label: 'Who', value: 'oOpen — alias of an independent developer' },
   { label: 'What', value: 'Open-source apps, built in public' },
-  { label: 'First app', value: 'Party Player (in development)' },
+  { label: 'First app', value: 'Party Player v0.1.0 (released)' },
   { label: 'GitHub', value: 'github.com/oopen', href: SITE.github },
 ];
 
@@ -14,30 +14,82 @@ const partyVisuals = [
   {
     src: '/images/apps/party-player/01-master-console.webp',
     file: '01-master-console.webp',
-    caption: 'Master console — 1600×1000',
+    caption: 'Master desktop — search results, live playback and Up next',
+    dimensions: '1600×1000',
   },
   {
-    src: '/images/apps/party-player/04-party-screen.webp',
-    file: '04-party-screen.webp',
-    caption: 'Party / TV screen — 1600×900',
+    src: '/images/apps/party-player/11-party-screen.webp',
+    file: '11-party-screen.webp',
+    caption: 'Party TV screen — live playback, lyrics and Up next',
+    dimensions: '1600×900',
   },
   {
-    src: '/images/apps/party-player/02-guest-search@2x.webp',
-    file: '02-guest-search@2x.webp',
-    caption: 'Guest search, mobile — 780×1688',
+    src: '/images/apps/party-player/10-guest-desktop.webp',
+    file: '10-guest-desktop.webp',
+    caption: 'Guest web app in a desktop browser',
+    dimensions: '1440×900',
   },
   {
-    src: '/images/apps/party-player/03-guest-now-playing@2x.webp',
-    file: '03-guest-now-playing@2x.webp',
-    caption: 'Now playing & skip vote, mobile — 780×1688',
+    src: '/images/apps/party-player/02-master-now-playing.webp',
+    file: '02-master-now-playing.webp',
+    caption: 'Master — expanded Now Playing with synced lyrics',
+    dimensions: '1600×1000',
+  },
+  {
+    src: '/images/apps/party-player/03-master-settings.webp',
+    file: '03-master-settings.webp',
+    caption: 'Master settings — Search duration filter, Auto-DJ and ReccoBeats',
+    dimensions: '1600×1000',
+  },
+  {
+    src: '/images/apps/party-player/06-guest-search@2x.webp',
+    file: '06-guest-search@2x.webp',
+    caption: 'Guest search on mobile (retina)',
+    dimensions: '780×1688',
+  },
+  {
+    src: '/images/apps/party-player/07-guest-queue@2x.webp',
+    file: '07-guest-queue@2x.webp',
+    caption: 'Guest queue on mobile (retina)',
+    dimensions: '780×1688',
+  },
+  {
+    src: '/images/apps/party-player/08-guest-now-playing@2x.webp',
+    file: '08-guest-now-playing@2x.webp',
+    caption: 'Guest Now Playing mobile (retina)',
+    dimensions: '780×1688',
+  },
+  {
+    src: '/images/apps/party-player/09-guest-skip-vote@2x.webp',
+    file: '09-guest-skip-vote@2x.webp',
+    caption: 'Guest skip vote on mobile (retina)',
+    dimensions: '780×1688',
+  },
+  {
+    src: '/images/apps/party-player/04-master-mobile.webp',
+    file: '04-master-mobile.webp',
+    caption: 'Master mobile — search and live playback',
+    dimensions: '390×844',
+  },
+  {
+    src: '/images/apps/party-player/05-master-mobile-queue.webp',
+    file: '05-master-mobile-queue.webp',
+    caption: 'Master mobile — Up next across two rounds',
+    dimensions: '390×844',
+  },
+  {
+    src: '/images/apps/party-player/12-party-screen-mobile@2x.webp',
+    file: '12-party-screen-mobile@2x.webp',
+    caption: 'Party screen on mobile (retina)',
+    dimensions: '780×1688',
   },
 ];
 ---
 
 <BaseLayout
   title="Press kit"
-  description="Press kit for Party Player and oOpen: facts, screenshots and downloadable media assets for articles, videos and posts."
-  imageAlt="oOpen press kit — Party Player screenshots and facts"
+  description="Press kit for Party Player v0.1.0 and oOpen: facts, screenshots and downloadable media assets for articles, videos and posts."
+  imageAlt="oOpen press kit — Party Player v0.1.0 screenshots and facts"
 >
   <section class="container-page pb-14 pt-16 md:pb-20 md:pt-24">
     <p class="label-mono">// Press kit</p>
@@ -47,7 +99,8 @@ const partyVisuals = [
       Press &amp; <span class="text-gradient">media</span>
     </h1>
     <p class="mt-5 max-w-2xl text-lg leading-relaxed text-slate-400">
-      Facts about oOpen and downloadable Party Player screenshots for articles, videos and posts.
+      Facts about oOpen and downloadable Party Player v0.1.0 screenshots for articles, videos and
+      posts.
     </p>
   </section>
 
@@ -121,13 +174,17 @@ const partyVisuals = [
             Screenshots
           </h2>
           <p class="mt-4 text-sm leading-relaxed text-slate-400">
-            Captured from a development build on Linux arm64. The UI and features may change
-            before the first public release — please keep the preview note when you publish them.
+            Captured from Party Player v0.1.0 on Linux arm64. Every image comes from the public
+            v0.1.0 release build — the mobile Master views are the responsive Master layout, not
+            an Android emulator.
           </p>
           <a href="/press/party-player-visuals.zip" download class="btn btn-primary mt-6">
             <Icon name="download" class="h-4 w-4" />
             Download visuals (.zip)
           </a>
+          <p class="mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400">
+            Zip includes all 17 WebP files (1x and @2x) + the app icon
+          </p>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
@@ -144,7 +201,9 @@ const partyVisuals = [
                   />
                 </div>
                 <figcaption class="flex items-center justify-between gap-3 px-3 py-2.5 font-mono text-[10px] text-slate-300">
-                  <span>{visual.caption}</span>
+                  <span>
+                    {visual.caption} · {visual.dimensions}
+                  </span>
                   <a
                     href={visual.src}
                     download={visual.file}
@@ -168,13 +227,24 @@ const partyVisuals = [
         <ul class="mt-4 space-y-2.5 text-sm leading-relaxed text-slate-400">
           <li class="flex gap-2.5">
             <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-cyan-300"></span>
-            Party Player screenshots are previews from a development build — do not present them as
-            a final stable release, and avoid cropping out the preview context when it matters.
+            Screenshots come from the public Party Player v0.1.0 release build on Linux arm64
+            (commit <span class="font-mono text-slate-300">e2066ba</span>). Master mobile views use
+            the responsive Master layout in a narrowed native window, not an Android emulator.
           </li>
           <li class="flex gap-2.5">
             <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-cyan-300"></span>
             Music titles and thumbnails visible in the screenshots belong to their respective
             creators and services; they are shown as search results in a demo party.
+          </li>
+          <li class="flex gap-2.5">
+            <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-cyan-300"></span>
+            Every visible invite QR code encodes the public page{' '}
+            <a
+              class="min-w-0 break-all text-cyan-300 underline decoration-cyan-400/40 hover:decoration-cyan-300"
+              href="https://oopen.github.io/apps/party-player/"
+              >https://oopen.github.io/apps/party-player/</a
+            >. No live LAN address, invite token or tunnel URL is shown — please do not alter or
+            replace the QR codes.
           </li>
           <li class="flex gap-2.5">
             <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-cyan-300"></span>

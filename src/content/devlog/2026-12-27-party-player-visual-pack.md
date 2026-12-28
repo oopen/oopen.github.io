@@ -36,3 +36,8 @@ first public release. That is why every screenshot carries a preview note.
 Party Player is heading towards its first tagged public release under AGPL-3.0-or-later, with
 downloads built for Linux, Windows, macOS and Android. Follow along on
 [GitHub](https://github.com/oopen) or keep an eye on this devlog.
+
+## Update — 28 December 2026
+
+Party Player v0.1.0 is now out. The [Party Player page](/apps/party-player/) and the press kit
+use the new v0.1.0 release visual pack, captured from the Linux arm64 release build.
