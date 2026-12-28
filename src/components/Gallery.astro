@@ -21,8 +21,6 @@ interface Props {
 const { items } = Astro.props;
 const featured = items.filter((item) => item.featured);
 const rest = items.filter((item) => !item.featured);
-const restWide = rest.filter((item) => !item.portrait);
-const restPortrait = rest.filter((item) => item.portrait);
 
 const ordered = [...featured, ...rest];
 const indexByItem = new Map(ordered.map((item, index) => [item, index] as const));
@@ -38,15 +36,18 @@ const lightboxItems = ordered.map((item) => ({
 
 {
   featured.length > 0 && (
-    <div class="mt-8 grid gap-6 lg:grid-cols-3">
+    <div class="mt-8 grid gap-6">
       {featured.map((item) => (
         <figure
-          class="hud-panel flex flex-col overflow-hidden rounded-2xl p-1.5"
+          class="hud-panel overflow-hidden rounded-2xl p-1.5"
           data-featured-visual
         >
           <button
             type="button"
-            class="gallery-trigger group relative flex h-64 w-full cursor-zoom-in items-center justify-center overflow-hidden rounded-xl border border-white/5 bg-void p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan sm:h-72"
+            class:list={[
+              'gallery-trigger group relative block w-full cursor-zoom-in overflow-hidden rounded-xl border border-white/5 bg-void focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan',
+              item.portrait ? 'flex items-center justify-center px-4 py-6 sm:py-8' : '',
+            ]}
             data-lightbox-index={indexByItem.get(item)}
             aria-label={`Open larger view: ${item.caption ?? item.alt}`}
           >
@@ -55,12 +56,12 @@ const lightboxItems = ordered.map((item) => ({
                 src={item.src}
                 formats={['avif', 'webp']}
                 fallbackFormat="webp"
-                widths={[230, 390, 460, 780]}
-                sizes="(min-width: 1024px) 240px, 60vw"
+                widths={[390, 460, 780]}
+                sizes="(min-width: 640px) 300px, 70vw"
                 alt={item.alt}
                 loading="lazy"
                 decoding="async"
-                class="h-56 w-auto max-w-full rounded-[1.75rem] border-4 border-edge object-contain shadow-[0_0_40px_-12px_rgba(168,85,247,0.6)] transition duration-500 group-hover:scale-[1.02] sm:h-64"
+                class="h-auto w-[260px] max-w-full rounded-[2rem] border-[5px] border-edge object-contain shadow-[0_0_60px_-15px_rgba(168,85,247,0.65)] transition duration-500 group-hover:scale-[1.01] sm:w-[300px]"
               />
             ) : (
               <Picture
@@ -68,26 +69,29 @@ const lightboxItems = ordered.map((item) => ({
                 formats={['avif', 'webp']}
                 fallbackFormat="webp"
                 widths={[640, 960, 1280, 1600]}
-                sizes="(min-width: 1024px) 330px, 90vw"
+                sizes="(min-width: 1200px) 1088px, calc(100vw - 40px)"
                 alt={item.alt}
                 loading="lazy"
                 decoding="async"
-                class="h-auto max-h-full w-full rounded-lg object-contain transition duration-500 group-hover:scale-[1.015]"
+                class="h-auto w-full transition duration-500 group-hover:scale-[1.01]"
               />
             )}
             <span class="pointer-events-none absolute bottom-3 right-3 inline-flex items-center rounded-full border border-white/15 bg-void/80 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-200 opacity-0 backdrop-blur transition group-hover:opacity-100 group-focus-visible:opacity-100">
               Zoom
             </span>
           </button>
-          <figcaption class="px-4 pb-4 pt-3">
+          <figcaption class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3.5">
             {item.label && (
-              <p class="label-mono flex items-center gap-1.5">
+              <span class="label-mono inline-flex items-center gap-1.5">
                 <Icon name={toIconName(item.icon, 'image')} class="h-3.5 w-3.5" />
                 {item.label}
-              </p>
+              </span>
             )}
             {item.caption && (
-              <p class="mt-1.5 text-sm font-medium leading-snug text-white">{item.caption}</p>
+              <>
+                {item.label && <span class="hidden h-3 w-px bg-white/10 sm:block" />}
+                <span class="text-sm font-medium text-white">{item.caption}</span>
+              </>
             )}
           </figcaption>
         </figure>
@@ -105,74 +109,57 @@ const lightboxItems = ordered.map((item) => ({
           <span class="h-px flex-1 bg-white/5" />
         </div>
       )}
-
-      {restWide.length > 0 && (
-        <div class:list={['grid gap-6', featured.length > 0 ? 'mt-6' : 'mt-8']}>
-          {restWide.map((item) => (
-            <figure class="hud-panel overflow-hidden rounded-2xl p-1.5">
+      <ul class:list={['grid grid-cols-2 gap-4 md:grid-cols-3', featured.length > 0 ? 'mt-6' : 'mt-8']}>
+        {rest.map((item) => (
+          <li>
+            <figure
+              class="hud-panel flex h-full flex-col overflow-hidden rounded-xl p-1.5"
+              data-gallery-thumb
+            >
               <button
                 type="button"
-                class="gallery-trigger group relative block w-full cursor-zoom-in overflow-hidden rounded-xl border border-white/5 bg-void text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                class="gallery-trigger group relative flex h-40 w-full cursor-zoom-in items-center justify-center overflow-hidden rounded-lg border border-white/5 bg-void p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan sm:h-44"
                 data-lightbox-index={indexByItem.get(item)}
                 aria-label={`Open larger view: ${item.caption ?? item.alt}`}
               >
-                <Picture
-                  src={item.src}
-                  formats={['avif', 'webp']}
-                  fallbackFormat="webp"
-                  widths={[640, 960, 1280, 1600]}
-                  sizes="(min-width: 1200px) 1088px, calc(100vw - 40px)"
-                  alt={item.alt}
-                  loading="lazy"
-                  decoding="async"
-                  class="h-auto w-full transition duration-500 group-hover:scale-[1.01]"
-                />
-                <span class="pointer-events-none absolute bottom-3 right-3 inline-flex items-center rounded-full border border-white/15 bg-void/80 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-200 opacity-0 backdrop-blur transition group-hover:opacity-100 group-focus-visible:opacity-100">
+                {item.portrait ? (
+                  <Picture
+                    src={item.src}
+                    formats={['avif', 'webp']}
+                    fallbackFormat="webp"
+                    widths={[230, 390, 460, 780]}
+                    sizes="120px"
+                    alt={item.alt}
+                    loading="lazy"
+                    decoding="async"
+                    class="h-28 w-auto max-w-full rounded-xl border-2 border-edge object-contain shadow-[0_0_24px_-10px_rgba(168,85,247,0.6)] transition duration-500 group-hover:scale-[1.04] sm:h-32"
+                  />
+                ) : (
+                  <Picture
+                    src={item.src}
+                    formats={['avif', 'webp']}
+                    fallbackFormat="webp"
+                    widths={[390, 640, 960]}
+                    sizes="(min-width: 768px) 300px, 45vw"
+                    alt={item.alt}
+                    loading="lazy"
+                    decoding="async"
+                    class="h-28 w-full rounded-md object-contain transition duration-500 group-hover:scale-[1.03] sm:h-32"
+                  />
+                )}
+                <span class="pointer-events-none absolute bottom-2 right-2 inline-flex items-center rounded-full border border-white/15 bg-void/80 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-slate-200 opacity-0 backdrop-blur transition group-hover:opacity-100 group-focus-visible:opacity-100">
                   Zoom
                 </span>
               </button>
               {item.caption && (
-                <figcaption class="flex items-center gap-2.5 px-4 py-3 font-mono text-[11px] text-slate-300">
-                  <span class="h-1 w-1 shrink-0 rounded-full bg-cyan-300" />
+                <figcaption class="mt-1 line-clamp-2 px-2 pb-2 pt-1 font-mono text-[10px] leading-relaxed text-slate-300">
                   {item.caption}
                 </figcaption>
               )}
             </figure>
-          ))}
-        </div>
-      )}
-
-      {restPortrait.length > 0 && (
-        <div class="gallery-portraits mt-6 grid gap-6 sm:grid-cols-2">
-          {restPortrait.map((item) => (
-            <figure class="hud-panel flex flex-col items-center rounded-2xl p-6 sm:p-8">
-              <button
-                type="button"
-                class="gallery-trigger group relative w-full max-w-[230px] cursor-zoom-in overflow-hidden rounded-[2rem] border-[5px] border-edge bg-void text-left shadow-[0_0_50px_-12px_rgba(168,85,247,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
-                data-lightbox-index={indexByItem.get(item)}
-                aria-label={`Open larger view: ${item.caption ?? item.alt}`}
-              >
-                <Picture
-                  src={item.src}
-                  formats={['avif', 'webp']}
-                  fallbackFormat="webp"
-                  widths={[230, 390, 460, 780]}
-                  sizes="230px"
-                  alt={item.alt}
-                  loading="lazy"
-                  decoding="async"
-                  class="h-auto w-full transition duration-500 group-hover:scale-[1.01]"
-                />
-              </button>
-              {item.caption && (
-                <figcaption class="mt-4 text-center font-mono text-[11px] text-slate-300">
-                  {item.caption}
-                </figcaption>
-              )}
-            </figure>
-          ))}
-        </div>
-      )}
+          </li>
+        ))}
+      </ul>
     </>
   )
 }

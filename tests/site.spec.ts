@@ -120,9 +120,10 @@ test('Party Player gallery and press kit use the v0.1.0 release visual pack', as
   const tag = await page.locator('[data-release-tag]').getAttribute('data-release-tag');
 
   const gallery = page.locator('#gallery');
-  await expect(gallery).toContainText(`Release ${tag} · Linux arm64`);
+  await expect(gallery).toContainText(`Release ${tag}`);
+  await expect(gallery).not.toContainText('Linux arm64');
   await expect(gallery).toContainText(
-    `Screenshots captured from Party Player ${tag} (Linux arm64 release build).`,
+    `Screenshots captured from Party Player ${tag} release build.`,
   );
   await expect(gallery).not.toContainText('development build');
   await expect(gallery.locator('.gallery-trigger')).toHaveCount(12);
@@ -132,9 +133,19 @@ test('Party Player gallery and press kit use the v0.1.0 release visual pack', as
   await expect(gallery).toContainText('Party screen on mobile (retina)');
   expect(await gallery.innerHTML()).not.toMatch(/04-party-screen|02-guest-search|03-guest-now-playing/);
 
-  // The three app modes (Master, Party/TV screen, Guest) are featured first.
+  // The three app modes (Master, Party/TV screen, Guest) are featured full-width first,
+  // and the nine remaining visuals are small thumbnails.
   const featured = gallery.locator('[data-featured-visual]');
   await expect(featured).toHaveCount(3);
+  await expect(gallery.locator('[data-gallery-thumb]')).toHaveCount(9);
+  const featuredWidths = await featured.locator('.gallery-trigger').evaluateAll((nodes) =>
+    nodes.map((node) => node.getBoundingClientRect().width),
+  );
+  const thumbWidth = await gallery
+    .locator('[data-gallery-thumb] .gallery-trigger')
+    .first()
+    .evaluate((node) => node.getBoundingClientRect().width);
+  expect(featuredWidths.every((width) => width > thumbWidth * 2)).toBe(true);
   const featuredLabels = await featured
     .locator('.label-mono')
     .evaluateAll((nodes) => nodes.map((node) => (node.textContent ?? '').trim()));
