@@ -410,6 +410,158 @@ test('downloads auto-select the detected platform', async ({ browser }) => {
   await mac.close();
 });
 
+test('downloads detect the CPU architecture and highlight the best build', async ({
+  browser,
+}) => {
+  const cases = [
+    {
+      name: 'Linux x64',
+      userAgent:
+        'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      platform: 'Linux x86_64',
+      hints: { architecture: 'x86', bitness: '64', platform: 'Linux', mobile: false },
+      expectedPlatform: 'linux',
+      expectedArch: 'amd64',
+      detected: 'Detected: Linux · Intel / AMD (64-bit)',
+      platformLabel: 'Linux',
+      archLabel: 'Intel / AMD (64-bit)',
+      href: (tag: string) =>
+        `https://github.com/oopen/party-player/releases/download/${tag}/party-player-master-linux-amd64-${tag}.AppImage`,
+    },
+    {
+      name: 'Windows ARM64',
+      userAgent:
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      platform: 'Win32',
+      hints: { architecture: 'arm', bitness: '64', platform: 'Windows', mobile: false },
+      expectedPlatform: 'windows',
+      expectedArch: 'arm64',
+      detected: 'Detected: Windows · Windows on ARM',
+      platformLabel: 'Windows',
+      archLabel: 'Windows on ARM',
+      href: null,
+    },
+    {
+      name: 'Android ARM64',
+      userAgent:
+        'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+      platform: 'Linux armv8l',
+      hints: { architecture: 'arm', bitness: '64', platform: 'Android', mobile: true },
+      expectedPlatform: 'android',
+      expectedArch: 'arm64-v8a',
+      detected: 'Detected: Android · Most modern phones',
+      platformLabel: 'Android',
+      archLabel: 'Most modern phones',
+      href: (tag: string) =>
+        `https://github.com/oopen/party-player/releases/download/${tag}/party-player-master-android-arm64-${tag}.apk`,
+    },
+    {
+      name: 'Android x86_64',
+      userAgent:
+        'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+      platform: 'Linux x86_64',
+      hints: { architecture: 'x86', bitness: '64', platform: 'Android', mobile: true },
+      expectedPlatform: 'android',
+      expectedArch: 'x86_64',
+      detected: 'Detected: Android · 64-bit emulators',
+      platformLabel: 'Android',
+      archLabel: '64-bit emulators',
+      href: (tag: string) =>
+        `https://github.com/oopen/party-player/releases/download/${tag}/party-player-master-android-x86_64-${tag}.apk`,
+    },
+  ];
+
+  for (const item of cases) {
+    const context = await browser.newContext({ userAgent: item.userAgent });
+    await context.addInitScript(
+      ({ hints, platform }) => {
+        Object.defineProperty(navigator, 'platform', { configurable: true, get: () => platform });
+        Object.defineProperty(navigator, 'userAgentData', {
+          configurable: true,
+          value: {
+            platform: hints.platform,
+            mobile: hints.mobile,
+            getHighEntropyValues: async () => ({ ...hints }),
+          },
+        });
+      },
+      { hints: item.hints, platform: item.platform },
+    );
+    const page = await context.newPage();
+    await page.goto('/apps/party-player/');
+    const tag = await page.locator('[data-release-tag]').getAttribute('data-release-tag');
+    const downloads = page.locator('#downloads');
+    const visibleGroup = downloads.locator('[data-download-group]:visible');
+
+    await expect(
+      downloads.getByRole('button', { name: item.platformLabel, exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(visibleGroup).toHaveCount(1);
+    await expect(visibleGroup).toHaveAttribute('data-platform', item.expectedPlatform);
+    await expect(downloads.locator('[data-download-detected]')).toHaveText(item.detected);
+
+    const bestRows = visibleGroup.locator('[data-build-arch]');
+    const bestRow = visibleGroup.locator('[data-build-arch="' + item.expectedArch + '"]');
+    await expect(bestRow).toHaveCount(1);
+    await expect(bestRow).toHaveClass(/download-build-best/);
+    await expect(bestRows.first()).toHaveAttribute('data-build-arch', item.expectedArch);
+    await expect(visibleGroup.locator('[data-best-match-badge]:visible')).toHaveCount(1);
+    await expect(bestRow.locator('[data-best-match-badge]')).toBeVisible();
+
+    const suggested = downloads.locator('[data-suggested-download]');
+    await expect(suggested).toBeVisible();
+    await expect(suggested).toContainText(`Download for ${item.platformLabel}`);
+    await expect(suggested).toHaveAttribute(
+      'aria-label',
+      `Download for ${item.platformLabel} — ${item.archLabel}`,
+    );
+    if (item.href) {
+      await expect(suggested).toHaveAttribute('href', item.href(tag!));
+    } else {
+      await expect(suggested).toHaveAttribute(
+        'href',
+        new RegExp(`/releases/download/${tag}/party-player-master-windows-arm64-.*\\.exe$`),
+      );
+    }
+
+    await downloads.getByRole('button', { name: 'All platforms' }).click();
+    await expect(downloads.locator('[data-download-group]:visible')).toHaveCount(3);
+    await expect(suggested).toBeHidden();
+    await expect(downloads.locator('[data-best-match-badge]:visible')).toHaveCount(0);
+    await context.close();
+  }
+
+  // Apple Silicon macOS: no build yet, all platforms are shown with a clear notice.
+  const mac = await browser.newContext({
+    userAgent:
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  });
+  await mac.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgentData', {
+      configurable: true,
+      value: {
+        platform: 'macOS',
+        mobile: false,
+        getHighEntropyValues: async () => ({
+          architecture: 'arm',
+          bitness: '64',
+          platform: 'macOS',
+          mobile: false,
+        }),
+      },
+    });
+  });
+  const macPage = await mac.newPage();
+  await macPage.goto('/apps/party-player/');
+  const macDownloads = macPage.locator('#downloads');
+  await expect(macDownloads.locator('[data-download-group]:visible')).toHaveCount(3);
+  await expect(macDownloads.locator('[data-download-detected]')).toContainText(
+    'Apple Silicon detected — Apple platforms are not available yet',
+  );
+  await expect(macDownloads.locator('[data-suggested-download]')).toBeHidden();
+  await mac.close();
+});
+
 test('Party Player page has a developer section with source and release assets', async ({
   page,
 }) => {

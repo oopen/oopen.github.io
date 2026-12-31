@@ -204,6 +204,10 @@
     background: rgb(4 5 12 / 0.5);
     backdrop-filter: blur(2px);
   }
+  .download-build-best {
+    background: linear-gradient(90deg, rgb(34 211 238 / 0.08), rgb(168 85 247 / 0.05));
+    box-shadow: inset 2px 0 0 rgb(34 211 238 / 0.65);
+  }
   .lightbox::backdrop {
     background: rgb(4 5 12 / 0.9);
     backdrop-filter: blur(6px);
