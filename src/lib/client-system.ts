@@ -65,16 +65,25 @@ function archFromUa(): CanonicalArch | null {
   return null;
 }
 
-function archFromWebgl(): CanonicalArch | null {
+function archFromWebgl(isFirefox: boolean): CanonicalArch | null {
   try {
     const canvas = document.createElement('canvas');
     const gl = (canvas.getContext('webgl') ||
       canvas.getContext('experimental-webgl')) as WebGLRenderingContext | null;
     if (!gl) return null;
-    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-    const renderer = debugInfo
-      ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL))
-      : '';
+
+    // Standard RENDERER parameter (0x1F01): Firefox exposes the unmasked renderer
+    // through it and deprecates WEBGL_debug_renderer_info.
+    const generic = (value: string) =>
+      !value || /^(webkit webgl|mozilla|webgl)$/i.test(value.trim());
+    let renderer = String(gl.getParameter(0x1f01) ?? '');
+    if (generic(renderer) && !isFirefox) {
+      const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+      if (debugInfo) {
+        renderer = String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) ?? renderer);
+      }
+    }
+
     const value = renderer.toLowerCase();
     if (!value) return null;
     if (
@@ -113,6 +122,7 @@ export async function detectClientSystem(): Promise<ClientSystem> {
   let uaOs = '';
   let uaCpu = '';
   let uaString = navigator.userAgent;
+  let isFirefox = /firefox\//i.test(navigator.userAgent);
 
   try {
     const { UAParser } = await import('ua-parser-js');
@@ -130,6 +140,12 @@ export async function detectClientSystem(): Promise<ClientSystem> {
     uaOs = result.os?.name ?? '';
     uaCpu = result.cpu?.architecture ?? '';
     uaString = result.ua ?? navigator.userAgent;
+    const browserName = result.browser?.name ?? '';
+    const engineName = result.engine?.name ?? '';
+    isFirefox =
+      /firefox|fxios/i.test(browserName) ||
+      /gecko/i.test(engineName) ||
+      /firefox\//i.test(uaString);
   } catch {
     // UAParser failed to load: fall back to raw UA parsing below
   }
@@ -165,7 +181,7 @@ export async function detectClientSystem(): Promise<ClientSystem> {
   const osLabel = osMatch?.label ?? 'Unknown';
 
   let arch: CanonicalArch | null =
-    hintsArch ?? fromUaParser(uaCpu) ?? archFromUa() ?? archFromWebgl();
+    hintsArch ?? fromUaParser(uaCpu) ?? archFromUa() ?? archFromWebgl(isFirefox);
   if (!arch && platform === 'android') arch = 'arm64';
 
   return { platform, arch, apple, osLabel };

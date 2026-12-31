@@ -610,14 +610,17 @@ test('downloads fall back to WebGL when ARM64 user agents are frozen to x86_64',
   ];
 
   for (const item of cases) {
+    const firefox = /Firefox\//.test(item.userAgent);
     const context = await browser.newContext({ userAgent: item.userAgent });
     await context.addInitScript(
-      ({ platform, renderer }) => {
+      ({ platform, renderer, firefox }) => {
         Object.defineProperty(navigator, 'platform', { configurable: true, get: () => platform });
         Object.defineProperty(navigator, 'userAgentData', {
           configurable: true,
           value: undefined,
         });
+        const debugCalls: string[] = [];
+        (window as unknown as { __webglDebugCalls: string[] }).__webglDebugCalls = debugCalls;
         const originalGetContext = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function (
           this: HTMLCanvasElement,
@@ -626,9 +629,17 @@ test('downloads fall back to WebGL when ARM64 user agents are frozen to x86_64',
         ) {
           if (type === 'webgl' || type === 'experimental-webgl') {
             return {
-              getExtension: (name: string) =>
-                name === 'WEBGL_debug_renderer_info' ? {} : null,
-              getParameter: () => renderer,
+              getExtension: (name: string) => {
+                if (name === 'WEBGL_debug_renderer_info') {
+                  debugCalls.push(name);
+                  return { UNMASKED_RENDERER_WEBGL: 0x9246 };
+                }
+                return null;
+              },
+              getParameter: (param: number) => {
+                if (param === 0x1f01) return firefox ? renderer : 'WebKit WebGL';
+                return renderer;
+              },
             };
           }
           return originalGetContext.apply(
@@ -637,9 +648,11 @@ test('downloads fall back to WebGL when ARM64 user agents are frozen to x86_64',
           );
         } as typeof HTMLCanvasElement.prototype.getContext;
       },
-      { platform: item.platform, renderer: item.renderer },
+      { platform: item.platform, renderer: item.renderer, firefox },
     );
     const page = await context.newPage();
+    const consoleMessages: string[] = [];
+    page.on('console', (message) => consoleMessages.push(message.text()));
     await page.goto('/apps/party-player/');
     const tag = await page.locator('[data-release-tag]').getAttribute('data-release-tag');
     const downloads = page.locator('#downloads');
@@ -671,6 +684,19 @@ test('downloads fall back to WebGL when ARM64 user agents are frozen to x86_64',
         new RegExp(`/releases/download/${tag}/party-player-master-windows-arm64-.*\\.exe$`),
       );
     }
+
+    const debugCalls = await page.evaluate(
+      () => (window as unknown as { __webglDebugCalls: string[] }).__webglDebugCalls,
+    );
+    if (firefox) {
+      // Firefox exposes the renderer through RENDERER; the deprecated extension must not be called.
+      expect(debugCalls).toEqual([]);
+    } else {
+      expect(debugCalls).toContain('WEBGL_debug_renderer_info');
+    }
+    expect(
+      consoleMessages.some((message) => message.includes('WEBGL_debug_renderer_info')),
+    ).toBe(false);
     await context.close();
   }
 
