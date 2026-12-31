@@ -324,7 +324,7 @@ test('Party Player page highlights the matching download and hides technical det
 
   const linuxGroup = downloads.locator('[data-download-group][data-platform="linux"]');
   await expect(linuxGroup.locator('[data-build-name]')).toHaveCount(2);
-  await expect(linuxGroup.getByText('Recommended', { exact: true })).toHaveCount(2);
+  await expect(downloads.getByText('Recommended', { exact: true })).toHaveCount(0);
   await expect(linuxGroup).toContainText('Portable AppImage');
 
   const downloadLinks = builds.locator('a[aria-label^="Download "]');
@@ -526,8 +526,9 @@ test('downloads detect the CPU architecture and highlight the best build', async
 
     await downloads.getByRole('button', { name: 'All platforms' }).click();
     await expect(downloads.locator('[data-download-group]:visible')).toHaveCount(3);
-    await expect(suggested).toBeHidden();
-    await expect(downloads.locator('[data-best-match-badge]:visible')).toHaveCount(0);
+    await expect(suggested).toBeVisible();
+    await expect(downloads.locator('[data-download-detected]')).toBeVisible();
+    await expect(downloads.locator('[data-best-match-badge]:visible')).toHaveCount(1);
     await context.close();
   }
 

@@ -121,7 +121,6 @@ interface DownloadBuild extends ReleaseBuild {
   archLabel: string;
   formatLabel: string;
   sizeLabel: string;
-  recommended: boolean;
 }
 
 const allBuilds: DownloadBuild[] = (manifest?.builds ?? []).map((build) => {
@@ -133,9 +132,6 @@ const allBuilds: DownloadBuild[] = (manifest?.builds ?? []).map((build) => {
     archLabel: archLabels[build.platform]?.[build.arch] ?? build.arch,
     formatLabel: formatLabel(build),
     sizeLabel: formatBytes(build.size),
-    recommended:
-      (build.platform === 'linux' && build.kind === 'appimage') ||
-      (build.platform === 'windows' && build.kind === 'nsis'),
   };
 });
 
@@ -537,11 +533,6 @@ const jsonLd = [
                             <span class="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-300">
                               {build.formatLabel}
                             </span>
-                            {build.recommended && (
-                              <span class="rounded-full border border-violet-400/30 bg-violet-400/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-violet-200">
-                                Recommended
-                              </span>
-                            )}
                             <span
                               class="hidden items-center gap-1 rounded-full border border-cyan-400/40 bg-cyan-400/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-cyan-100 [&:not(.hidden)]:inline-flex"
                               data-best-match-badge
@@ -980,35 +971,28 @@ const jsonLd = [
       );
     };
 
-    const apply = (platform: string, auto: boolean, bestRow: HTMLElement | null = null) => {
+    let detectedPlatform: string | null = null;
+    let detectedBestRow: HTMLElement | null = null;
+
+    const apply = (platform: string) => {
       for (const group of groups) {
-        const match = platform === 'all' || group.dataset.platform === platform;
-        group.hidden = !match;
+        group.hidden = !(platform === 'all' || group.dataset.platform === platform);
         const badge = group.querySelector<HTMLElement>('[data-recommended]');
-        if (badge) badge.classList.toggle('hidden', !(auto && group.dataset.platform === platform));
+        const isDetectedGroup =
+          detectedPlatform !== null && group.dataset.platform === detectedPlatform;
+        if (badge) badge.classList.toggle('hidden', !isDetectedGroup);
       }
-      if (auto && bestRow?.parentElement && bestRow.parentElement.firstElementChild !== bestRow) {
-        bestRow.parentElement.prepend(bestRow);
+      if (
+        detectedBestRow?.parentElement &&
+        detectedBestRow.parentElement.firstElementChild !== detectedBestRow
+      ) {
+        detectedBestRow.parentElement.prepend(detectedBestRow);
       }
       for (const row of buildRows) {
-        const isBest = auto && row === bestRow;
+        const isBest = row === detectedBestRow;
         row.classList.toggle('download-build-best', isBest);
         const badge = row.querySelector<HTMLElement>('[data-best-match-badge]');
         if (badge) badge.classList.toggle('hidden', !isBest);
-      }
-      if (suggested && suggestedLabel) {
-        if (auto && bestRow) {
-          suggested.href = bestRow.dataset.downloadUrl ?? '#';
-          const platformLabel = labels.get(platform) ?? platform;
-          const archLabel = bestRow.dataset.archLabel ?? '';
-          suggestedLabel.textContent = `Download for ${platformLabel}`;
-          suggested.setAttribute('aria-label', `Download for ${platformLabel} — ${archLabel}`);
-          suggested.classList.remove('hidden');
-        } else {
-          suggested.classList.add('hidden');
-          suggested.setAttribute('href', '#');
-          suggested.removeAttribute('aria-label');
-        }
       }
       for (const button of buttons) {
         button.setAttribute('aria-pressed', String(button.dataset.downloadFilter === platform));
@@ -1022,18 +1006,27 @@ const jsonLd = [
         groups.some((group) => group.dataset.platform === system.platform);
 
       if (hasPlatform && system.platform) {
-        const bestRow = bestBuildFor(system.platform, system.arch);
-        apply(system.platform, true, bestRow);
+        detectedPlatform = system.platform;
+        detectedBestRow = bestBuildFor(system.platform, system.arch);
+        apply(system.platform);
         if (detected) {
           const platformLabel = labels.get(system.platform) ?? system.platform;
-          const archLabel = bestRow?.dataset.archLabel;
+          const archLabel = detectedBestRow?.dataset.archLabel;
           detected.textContent = archLabel
             ? `Detected: ${platformLabel} · ${archLabel}`
             : `Detected: ${platformLabel}`;
           detected.classList.remove('hidden');
         }
+        if (suggested && suggestedLabel && detectedBestRow) {
+          suggested.href = detectedBestRow.dataset.downloadUrl ?? '#';
+          const platformLabel = labels.get(system.platform) ?? system.platform;
+          const archLabel = detectedBestRow.dataset.archLabel ?? '';
+          suggestedLabel.textContent = `Download for ${platformLabel}`;
+          suggested.setAttribute('aria-label', `Download for ${platformLabel} — ${archLabel}`);
+          suggested.classList.remove('hidden');
+        }
       } else {
-        apply('all', false, null);
+        apply('all');
         if (detected && system.apple) {
           const appleChip =
             system.arch === 'arm64' ? 'Apple Silicon' : system.arch === 'x64' ? 'Intel' : '';
@@ -1046,8 +1039,7 @@ const jsonLd = [
 
     for (const button of buttons) {
       button.addEventListener('click', () => {
-        apply(button.dataset.downloadFilter ?? 'all', false, null);
-        if (detected) detected.classList.add('hidden');
+        apply(button.dataset.downloadFilter ?? 'all');
       });
     }
 
