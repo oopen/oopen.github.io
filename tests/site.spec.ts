@@ -562,6 +562,161 @@ test('downloads detect the CPU architecture and highlight the best build', async
   await mac.close();
 });
 
+test('downloads fall back to WebGL when ARM64 user agents are frozen to x86_64', async ({
+  browser,
+}) => {
+  const cases = [
+    {
+      name: 'Linux ARM64 with frozen x86_64 UA',
+      userAgent:
+        'Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0',
+      platform: 'Linux x86_64',
+      renderer: 'Mesa Adreno (TM) 740 (0xFFFFFFFFFFF)',
+      expectedPlatform: 'linux',
+      expectedArch: 'arm64',
+      detected: 'Detected: Linux · ARM64 (Raspberry Pi, ARM laptops)',
+      platformLabel: 'Linux',
+      archLabel: 'ARM64 (Raspberry Pi, ARM laptops)',
+      href: (tag: string) =>
+        `https://github.com/oopen/party-player/releases/download/${tag}/party-player-master-linux-arm64-${tag}.AppImage`,
+    },
+    {
+      name: 'Windows ARM64 with frozen Win64 UA',
+      userAgent:
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      platform: 'Win32',
+      renderer: 'ANGLE (Qualcomm, Adreno (TM) 8cx Gen 3, OpenGL ES 3.2)',
+      expectedPlatform: 'windows',
+      expectedArch: 'arm64',
+      detected: 'Detected: Windows · Windows on ARM',
+      platformLabel: 'Windows',
+      archLabel: 'Windows on ARM',
+      href: null,
+    },
+    {
+      name: 'Linux x64 with Intel GPU',
+      userAgent:
+        'Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0',
+      platform: 'Linux x86_64',
+      renderer: 'ANGLE (Intel, Mesa Intel(R) UHD Graphics 620, OpenGL 4.6)',
+      expectedPlatform: 'linux',
+      expectedArch: 'amd64',
+      detected: 'Detected: Linux · Intel / AMD (64-bit)',
+      platformLabel: 'Linux',
+      archLabel: 'Intel / AMD (64-bit)',
+      href: (tag: string) =>
+        `https://github.com/oopen/party-player/releases/download/${tag}/party-player-master-linux-amd64-${tag}.AppImage`,
+    },
+  ];
+
+  for (const item of cases) {
+    const context = await browser.newContext({ userAgent: item.userAgent });
+    await context.addInitScript(
+      ({ platform, renderer }) => {
+        Object.defineProperty(navigator, 'platform', { configurable: true, get: () => platform });
+        Object.defineProperty(navigator, 'userAgentData', {
+          configurable: true,
+          value: undefined,
+        });
+        const originalGetContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (
+          this: HTMLCanvasElement,
+          type: string,
+          ...args: unknown[]
+        ) {
+          if (type === 'webgl' || type === 'experimental-webgl') {
+            return {
+              getExtension: (name: string) =>
+                name === 'WEBGL_debug_renderer_info' ? {} : null,
+              getParameter: () => renderer,
+            };
+          }
+          return originalGetContext.apply(
+            this,
+            [type, ...args] as Parameters<HTMLCanvasElement['getContext']>,
+          );
+        } as typeof HTMLCanvasElement.prototype.getContext;
+      },
+      { platform: item.platform, renderer: item.renderer },
+    );
+    const page = await context.newPage();
+    await page.goto('/apps/party-player/');
+    const tag = await page.locator('[data-release-tag]').getAttribute('data-release-tag');
+    const downloads = page.locator('#downloads');
+    const visibleGroup = downloads.locator('[data-download-group]:visible');
+
+    await expect(visibleGroup).toHaveCount(1);
+    await expect(visibleGroup).toHaveAttribute('data-platform', item.expectedPlatform);
+    await expect(downloads.locator('[data-download-detected]')).toHaveText(item.detected);
+    const bestRow = visibleGroup.locator(`[data-build-arch="${item.expectedArch}"]`);
+    await expect(bestRow).toHaveClass(/download-build-best/);
+    await expect(bestRow.locator('[data-best-match-badge]')).toBeVisible();
+    await expect(visibleGroup.locator('[data-build-arch]').first()).toHaveAttribute(
+      'data-build-arch',
+      item.expectedArch,
+    );
+
+    const suggested = downloads.locator('[data-suggested-download]');
+    await expect(suggested).toBeVisible();
+    await expect(suggested).toContainText(`Download for ${item.platformLabel}`);
+    await expect(suggested).toHaveAttribute(
+      'aria-label',
+      `Download for ${item.platformLabel} — ${item.archLabel}`,
+    );
+    if (item.href) {
+      await expect(suggested).toHaveAttribute('href', item.href(tag!));
+    } else {
+      await expect(suggested).toHaveAttribute(
+        'href',
+        new RegExp(`/releases/download/${tag}/party-player-master-windows-arm64-.*\\.exe$`),
+      );
+    }
+    await context.close();
+  }
+
+  // No reliable architecture signal: keep platform filtering but never guess x64.
+  const unknown = await browser.newContext({
+    userAgent:
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  });
+  await unknown.addInitScript(() => {
+    Object.defineProperty(navigator, 'platform', { configurable: true, get: () => 'Win32' });
+    Object.defineProperty(navigator, 'userAgentData', {
+      configurable: true,
+      value: undefined,
+    });
+    const originalGetContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...args: unknown[]
+    ) {
+      if (type === 'webgl' || type === 'experimental-webgl') {
+        return {
+          getExtension: () => null,
+          getParameter: () => '',
+        };
+      }
+      return originalGetContext.apply(
+        this,
+        [type, ...args] as Parameters<HTMLCanvasElement['getContext']>,
+      );
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+  const unknownPage = await unknown.newPage();
+  await unknownPage.goto('/apps/party-player/');
+  const unknownDownloads = unknownPage.locator('#downloads');
+  await expect(
+    unknownDownloads.getByRole('button', { name: 'Windows', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(unknownDownloads.locator('[data-download-detected]')).toHaveText(
+    'Detected: Windows',
+  );
+  await expect(unknownDownloads.locator('[data-best-match-badge]:visible')).toHaveCount(0);
+  await expect(unknownDownloads.locator('[data-suggested-download]')).toBeHidden();
+  await unknown.close();
+});
+
 test('Party Player page has a developer section with source and release assets', async ({
   page,
 }) => {
