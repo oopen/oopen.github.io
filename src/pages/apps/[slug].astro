@@ -939,6 +939,8 @@ const jsonLd = [
 </BaseLayout>
 
 <script>
+  import { detectClientSystem } from '../../lib/client-system';
+
   const filterWrap = document.querySelector<HTMLElement>('[data-download-filters-wrap]');
   const groups = Array.from(document.querySelectorAll<HTMLElement>('[data-download-group]'));
   const detected = document.querySelector<HTMLElement>('[data-download-detected]');
@@ -963,117 +965,6 @@ const jsonLd = [
       windows: { x64: 'x64', arm64: 'arm64' },
       android: { arm64: 'arm64-v8a', arm32: 'armeabi-v7a', x64: 'x86_64', x86: 'x86' },
       darwin: { arm64: 'arm64', x64: 'x64' },
-    };
-
-    const fromHints = (architecture?: string, bitness?: string): string | null => {
-      const arch = (architecture ?? '').toLowerCase();
-      const bits = (bitness ?? '').toLowerCase();
-      if (arch === 'arm') return bits === '32' ? 'arm32' : 'arm64';
-      if (arch === 'x86') return bits === '32' ? 'x86' : 'x64';
-      return null;
-    };
-
-    const detectOs = (hintsPlatform: string): { platform: string | null; apple: boolean } => {
-      const ua = navigator.userAgent.toLowerCase();
-      if (/android/.test(ua)) return { platform: 'android', apple: false };
-      if (/iphone|ipad|ipod/.test(ua)) return { platform: null, apple: true };
-      if (/windows/.test(ua)) return { platform: 'windows', apple: false };
-      if (/macintosh|mac os x/.test(ua)) return { platform: null, apple: true };
-      if (/cros/.test(ua)) return { platform: null, apple: false };
-      if (/linux|x11/.test(ua)) return { platform: 'linux', apple: false };
-
-      const platform = hintsPlatform.toLowerCase();
-      if (platform.includes('android')) return { platform: 'android', apple: false };
-      if (platform.includes('ios')) return { platform: null, apple: true };
-      if (platform.includes('win')) return { platform: 'windows', apple: false };
-      if (platform.includes('mac')) return { platform: null, apple: true };
-      if (platform.includes('linux')) return { platform: 'linux', apple: false };
-      return { platform: null, apple: false };
-    };
-
-    const archFromUa = (): string | null => {
-      // Desktop user agents are frozen to x86_64/Win64 even on ARM64 machines,
-      // so only explicit ARM or 32-bit x86 tokens are trusted here.
-      const ua = navigator.userAgent.toLowerCase();
-      const platform = (navigator.platform ?? '').toLowerCase();
-      const tokens = `${ua} ${platform}`;
-      if (/\b(aarch64|arm64|armv8l?|armv9)\b/.test(tokens)) return 'arm64';
-      if (/\b(armv7|armeabi|arm)\b/.test(tokens)) return 'arm32';
-      if (/\b(i[3-6]86)\b/.test(tokens)) return 'x86';
-      return null;
-    };
-
-    const archFromWebgl = (): string | null => {
-      try {
-        const canvas = document.createElement('canvas');
-        const gl = (canvas.getContext('webgl') ||
-          canvas.getContext('experimental-webgl')) as WebGLRenderingContext | null;
-        if (!gl) return null;
-        const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-        const renderer = debugInfo
-          ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL))
-          : '';
-        const value = renderer.toLowerCase();
-        if (!value) return null;
-        if (
-          /apple m\d|apple gpu|apple silicon|qualcomm|adreno|mali|immortalis|powervr|videocore|broadcom|raspberry|xclipse|tegra/.test(
-            value,
-          )
-        ) {
-          return 'arm64';
-        }
-        if (/intel|amd|radeon|nvidia|geforce/.test(value)) return 'x64';
-      } catch {
-        // WebGL unavailable
-      }
-      return null;
-    };
-
-    const detect = async (): Promise<{
-      platform: string | null;
-      apple: boolean;
-      arch: string | null;
-    }> => {
-      let hintsPlatform = '';
-      let hintsArch: string | null = null;
-      const nav = navigator as Navigator & {
-        userAgentData?: {
-          platform?: string;
-          mobile?: boolean;
-          getHighEntropyValues?: (hints: string[]) => Promise<{
-            architecture?: string;
-            bitness?: string;
-            platform?: string;
-            mobile?: boolean;
-          }>;
-        };
-      };
-
-      if (nav.userAgentData?.getHighEntropyValues) {
-        try {
-          const hints = await Promise.race([
-            nav.userAgentData.getHighEntropyValues([
-              'architecture',
-              'bitness',
-              'platform',
-              'mobile',
-            ]),
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), 700)),
-          ]);
-          hintsPlatform = hints?.platform ?? nav.userAgentData?.platform ?? '';
-          if (hints) hintsArch = fromHints(hints.architecture, hints.bitness);
-        } catch {
-          hintsPlatform = nav.userAgentData?.platform ?? '';
-        }
-      } else {
-        hintsPlatform = nav.userAgentData?.platform ?? '';
-      }
-
-      const osInfo = detectOs(hintsPlatform);
-      const platform = osInfo.platform;
-      let arch = hintsArch ?? archFromUa() ?? archFromWebgl();
-      if (!arch && platform === 'android') arch = 'arm64';
-      return { ...osInfo, platform, arch };
     };
 
     const bestBuildFor = (platform: string, arch: string | null): HTMLElement | null => {
@@ -1125,7 +1016,7 @@ const jsonLd = [
     };
 
     const run = async () => {
-      const system = await detect();
+      const system = await detectClientSystem();
       const hasPlatform =
         system.platform !== null &&
         groups.some((group) => group.dataset.platform === system.platform);
