@@ -143,9 +143,9 @@ are copies of `public/images/apps/party-player/` and `src/assets/apps/party-play
 
 ## Download stats
 
-`/apps/party-player/stats/` shows aggregate Party Player download counts (the legacy `/stats/` URL redirects there) from the GitHub Releases API (`assets[].download_count`), grouped by platform and release, excluding signatures/checksums/SBOM/manifests. The For developers section on the app page shows a compact summary. Data is fetched client-side, cached in `sessionStorage` for 10 minutes; no cookies or personal data are used.
+`/apps/party-player/stats/` shows aggregate Party Player download counts grouped by platform and release, excluding signatures/checksums/SBOM/manifests (the legacy `/stats/` URL redirects there). The For developers section on the app page shows a compact, lazy-loaded summary. Data is read in the browser at render time from the hourly metrics snapshot (`metrics/downloads.json` on the `metrics` branch, served via `raw.githubusercontent.com`), cached in `sessionStorage` for 10 minutes; the browser never calls `api.github.com`, and no cookies or personal data are used.
 
-A daily workflow (`.github/workflows/metrics.yml`) runs `scripts/collect-download-stats.mjs` and commits one cumulative snapshot per day to the orphan `metrics` branch (`metrics/downloads.json`, 365-day retention). That history powers the 30-day trend chart on `/apps/party-player/stats/`. The workflow never pushes to `master`, so it does not trigger a site deploy.
+An hourly workflow (`.github/workflows/metrics.yml`, minute 17 + `workflow_dispatch`) runs `scripts/collect-download-stats.mjs`, which fetches the public GitHub Releases API (optional read-only `RELEASES_API_TOKEN` secret for higher limits) and writes a compact `latest` block plus one `{date, total}` snapshot per day (365-day retention). The file is rewritten only when figures change, and the `metrics` branch always keeps a single amended commit (`--force-with-lease`) so it does not accumulate commit history. The workflow never pushes to `master`, so it does not trigger a site deploy.
 
 ## Analytics (optional)
 

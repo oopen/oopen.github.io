@@ -9,17 +9,20 @@ const previousFlag = args.indexOf('--previous');
 if (previousFlag !== -1) previousPath = args[previousFlag + 1] ?? '';
 
 if (!outputPath) {
-  console.error('Usage: node scripts/collect-download-stats.mjs <output.json> [--previous <history.json>]');
+  console.error(
+    'Usage: node scripts/collect-download-stats.mjs <output.json> [--previous <history.json>]',
+  );
   process.exit(1);
 }
 
 const apiBase =
   process.env.RELEASES_API_URL ?? 'https://api.github.com/repos/oopen/party-player/releases';
+const token = (process.env.RELEASES_API_TOKEN || process.env.GITHUB_TOKEN || '').trim();
 const headers = {
   Accept: 'application/vnd.github+json',
   'User-Agent': 'oopen-site-metrics',
 };
-if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+if (token) headers.Authorization = `Bearer ${token}`;
 
 async function fetchReleases() {
   const releases = [];
@@ -35,14 +38,43 @@ async function fetchReleases() {
 }
 
 function readPrevious(file) {
-  if (!file) return [];
+  if (!file) return null;
   try {
     const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (data?.schema_version === 1 && Array.isArray(data.snapshots)) return data.snapshots;
+    if (data?.schema_version === 1 && Array.isArray(data.snapshots)) {
+      return {
+        updatedAt: typeof data.updated_at === 'string' ? data.updated_at : '',
+        latest: data.latest ?? null,
+        snapshots: data.snapshots
+          .filter((entry) => typeof entry?.date === 'string' && Number.isFinite(entry?.total))
+          .map((entry) => ({ date: entry.date, total: entry.total }))
+          .sort((a, b) => a.date.localeCompare(b.date)),
+      };
+    }
   } catch {
-    // first run or corrupted history: start a fresh one
+    // first run or unreadable history: start fresh
   }
-  return [];
+  return null;
+}
+
+function buildLatest(summary) {
+  return {
+    total: summary.total,
+    platforms: summary.platforms,
+    releases: summary.releases.map((release) => ({
+      tag: release.tag,
+      publishedAt: release.publishedAt,
+      htmlUrl: release.htmlUrl,
+      total: release.total,
+      platforms: release.platforms,
+      assets: release.assets.map((asset) => ({
+        name: asset.name,
+        platform: asset.platform,
+        arch: asset.arch,
+        downloads: asset.downloads,
+      })),
+    })),
+  };
 }
 
 const releases = await fetchReleases();
@@ -52,39 +84,40 @@ if (summary.releases.length === 0) {
   process.exit(1);
 }
 
+const previous = readPrevious(previousPath);
 const now = new Date();
 const date = now.toISOString().slice(0, 10);
-const snapshot = {
-  date,
-  total: summary.total,
-  platforms: summary.platforms,
-  releases: Object.fromEntries(
-    summary.releases.map((release) => [
-      release.tag,
-      { total: release.total, platforms: release.platforms },
-    ]),
-  ),
-};
+const latest = buildLatest(summary);
 
-const previous = readPrevious(previousPath);
-const snapshots = [...previous.filter((entry) => entry?.date !== date), snapshot]
-  .filter((entry) => typeof entry?.date === 'string' && Number.isFinite(entry.total))
+const snapshots = [
+  ...(previous?.snapshots ?? []).filter((entry) => entry.date !== date),
+  { date, total: summary.total },
+]
   .sort((a, b) => a.date.localeCompare(b.date))
   .slice(-365);
+
+const unchanged =
+  previous !== null &&
+  previous.latest !== null &&
+  JSON.stringify(previous.latest) === JSON.stringify(latest) &&
+  JSON.stringify(previous.snapshots) === JSON.stringify(snapshots);
 
 const history = {
   schema_version: 1,
   app: 'party-player',
-  updated_at: now.toISOString(),
+  updated_at: unchanged && previous?.updatedAt ? previous.updatedAt : now.toISOString(),
+  latest,
   snapshots,
 };
 
 fs.mkdirSync(path.dirname(path.resolve(outputPath)), { recursive: true });
-fs.writeFileSync(outputPath, `${JSON.stringify(history, null, 2)}\n`);
+const tmpPath = `${outputPath}.tmp`;
+fs.writeFileSync(tmpPath, `${JSON.stringify(history, null, 2)}\n`);
+fs.renameSync(tmpPath, outputPath);
 
-const previousTotal = previous.length > 0 ? previous[previous.length - 1].total : null;
+const previousTotal = previous?.snapshots?.[previous.snapshots.length - 1]?.total ?? null;
 console.log(
-  `Snapshot ${date}: ${summary.total} total downloads (${summary.platforms.linux} linux, ${summary.platforms.windows} windows, ${summary.platforms.android} android) across ${summary.releases.length} releases${
+  `${unchanged ? 'Unchanged' : 'Snapshot'} ${date}: ${summary.total} total downloads (${summary.platforms.linux} linux, ${summary.platforms.windows} windows, ${summary.platforms.android} android) across ${summary.releases.length} releases${
     previousTotal !== null ? `, +${Math.max(0, summary.total - previousTotal)} since last snapshot` : ''
   }.`,
 );

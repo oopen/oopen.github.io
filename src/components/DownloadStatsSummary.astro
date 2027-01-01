@@ -55,26 +55,44 @@ import Icon from './Icon.astro';
     const latest = root.querySelector<HTMLElement>('[data-stats-summary-latest]');
     const platforms = root.querySelector<HTMLElement>('[data-stats-summary-platforms]');
 
-    fetchDownloadStats()
-      .then((stats) => {
-        if (total) total.textContent = numberFormat.format(stats.total);
-        const first = stats.releases[0];
-        if (tag) tag.textContent = first?.tag ?? '—';
-        if (latest) {
-          latest.textContent = first ? `· ${numberFormat.format(first.total)} downloads` : '';
-        }
-        if (platforms) {
-          platforms.textContent = [
-            `Linux ${numberFormat.format(stats.platforms.linux ?? 0)}`,
-            `Windows ${numberFormat.format(stats.platforms.windows ?? 0)}`,
-            `Android ${numberFormat.format(stats.platforms.android ?? 0)}`,
-          ].join(' · ');
-        }
-        status?.classList.add('hidden');
-        content?.classList.remove('hidden');
-      })
-      .catch(() => {
-        if (status) status.textContent = 'Download stats are temporarily unavailable.';
-      });
+    const load = () => {
+      fetchDownloadStats()
+        .then((stats) => {
+          if (total) total.textContent = numberFormat.format(stats.total);
+          const first = stats.releases[0];
+          if (tag) tag.textContent = first?.tag ?? '—';
+          if (latest) {
+            latest.textContent = first ? `· ${numberFormat.format(first.total)} downloads` : '';
+          }
+          if (platforms) {
+            platforms.textContent = [
+              `Linux ${numberFormat.format(stats.platforms.linux ?? 0)}`,
+              `Windows ${numberFormat.format(stats.platforms.windows ?? 0)}`,
+              `Android ${numberFormat.format(stats.platforms.android ?? 0)}`,
+            ].join(' · ');
+          }
+          status?.classList.add('hidden');
+          content?.classList.remove('hidden');
+        })
+        .catch(() => {
+          if (status) status.textContent = 'Download stats are temporarily unavailable.';
+        });
+    };
+
+    // Lazy-load the summary only when it approaches the viewport (it lives in For developers).
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            observer.disconnect();
+            load();
+          }
+        },
+        { rootMargin: '200px' },
+      );
+      observer.observe(root);
+    } else {
+      load();
+    }
   }
 </script>

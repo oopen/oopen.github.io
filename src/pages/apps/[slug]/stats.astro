@@ -78,11 +78,12 @@ const jsonLd = {
     </p>
   </section>
 
-  <section class="container-page pb-8">
+  <section class="container-page min-h-[520px] pb-8">
     <div class="mb-4 hidden items-center justify-between gap-3 [&:not(.hidden)]:flex" data-stats-toolbar>
       <p
         class="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400"
         data-stats-updated
+        aria-live="polite"
       >
       </p>
       <button
@@ -300,8 +301,8 @@ const jsonLd = {
           </li>
           <li class="flex gap-2.5">
             <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-cyan-300"></span>
-            Live totals are fetched in your browser from the GitHub Releases API at render time and
-            cached for 10 minutes. Daily snapshots power the trend chart.
+            Snapshots are refreshed hourly from the GitHub Releases API and loaded dynamically in
+            your browser at render time (cached for 10 minutes). Daily totals power the trend chart.
           </li>
           <li class="flex gap-2.5">
             <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-cyan-300"></span>
@@ -316,10 +317,10 @@ const jsonLd = {
 
 <script>
   import {
-    fetchDownloadStats,
-    fetchMetricsHistory,
+    fetchMetricsData,
     buildTrend,
     summarizeTrend,
+    formatSnapshotTime,
   } from '../../../lib/download-stats';
   import { PLATFORMS } from '../../../lib/download-assets.mjs';
   import type { DownloadPlatform } from '../../../lib/download-assets.mjs';
@@ -365,12 +366,11 @@ const jsonLd = {
     if (force) {
       refreshButton?.setAttribute('disabled', '');
       refreshButton?.querySelector('svg')?.classList.add('animate-spin');
+      content.setAttribute('aria-busy', 'true');
     }
     try {
-      const [stats, history] = await Promise.all([
-        fetchDownloadStats(force),
-        fetchMetricsHistory(force),
-      ]);
+      const data = await fetchMetricsData(force);
+      const stats = data.latest;
 
       setText('[data-stats-total]', numberFormat.format(stats.total));
 
@@ -404,7 +404,7 @@ const jsonLd = {
       }
 
       // Trend from daily snapshots
-      const points = buildTrend(history, 30);
+      const points = buildTrend(data, 30);
       const trendContent = document.querySelector<HTMLElement>('[data-trend-content]');
       const trendEmpty = document.querySelector<HTMLElement>('[data-trend-empty]');
       const trendChart = document.querySelector<HTMLElement>('[data-trend-chart]');
@@ -533,7 +533,11 @@ const jsonLd = {
           group.append(list);
           assetsList.append(group);
         }
-        if (stats.assetsCount === 0 && assetsDetails) assetsDetails.classList.add('hidden');
+        const assetTotal = stats.releases.reduce(
+          (sum, release) => sum + release.assets.length,
+          0,
+        );
+        if (assetTotal === 0 && assetsDetails) assetsDetails.classList.add('hidden');
       }
 
       if (updated) {
@@ -541,12 +545,16 @@ const jsonLd = {
           hour: '2-digit',
           minute: '2-digit',
         }).format(new Date());
-        updated.textContent = `Updated in your browser at ${time}`;
+        const snapshotTime = formatSnapshotTime(data.updated_at);
+        updated.textContent = snapshotTime
+          ? `Snapshot ${snapshotTime} · refreshed at ${time}`
+          : `Updated in your browser at ${time}`;
       }
       toolbar?.classList.remove('hidden');
       loading?.classList.add('hidden');
       errorBox?.classList.add('hidden');
       content.classList.remove('hidden');
+      content.setAttribute('aria-busy', 'false');
     } catch {
       toolbar?.classList.add('hidden');
       loading?.classList.add('hidden');

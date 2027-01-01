@@ -2,7 +2,7 @@ name: Download metrics
 
 on:
   schedule:
-    - cron: '43 4 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -31,20 +31,22 @@ jobs:
       - name: Fetch previous metrics history
         run: |
           if git ls-remote --exit-code --heads origin metrics >/dev/null 2>&1; then
-            git fetch origin metrics --depth=1
+            git fetch origin metrics:refs/remotes/origin/metrics --depth=1
             git show origin/metrics:metrics/downloads.json > /tmp/previous-downloads.json || true
           fi
 
       - name: Collect GitHub release download counts
+        env:
+          RELEASES_API_TOKEN: ${{ secrets.RELEASES_API_TOKEN }}
         run: node scripts/collect-download-stats.mjs /tmp/downloads.json --previous /tmp/previous-downloads.json
 
-      - name: Publish metrics branch
+      - name: Publish metrics branch (single amended commit)
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git ls-remote --exit-code --heads origin metrics >/dev/null 2>&1; then
-            git fetch origin metrics --depth=1
+            git fetch origin metrics:refs/remotes/origin/metrics --depth=1
             git checkout -B metrics origin/metrics
           else
             git checkout --orphan metrics
@@ -57,5 +59,9 @@ jobs:
             echo "No metrics changes to commit."
             exit 0
           fi
-          git commit -m "chore(metrics): download snapshots $(date -u +%F)"
-          git push origin metrics
+          if git rev-parse --verify HEAD >/dev/null 2>&1; then
+            git commit --amend --no-edit
+          else
+            git commit -m "chore(metrics): download snapshot"
+          fi
+          git push --force-with-lease origin metrics

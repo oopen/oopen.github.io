@@ -953,99 +953,92 @@ test('SEO meta tags, Open Graph and structured data are complete', async ({ page
   );
 });
 
-const mockReleaseStats = [
-  {
-    tag_name: 'v0.2.2',
-    name: 'Party Player v0.2.2',
-    published_at: '2026-12-28T03:14:08Z',
-    html_url: 'https://github.com/oopen/party-player/releases/tag/v0.2.2',
-    draft: false,
-    prerelease: false,
-    assets: [
-      {
-        name: 'party-player-master-linux-amd64-v0.2.2.AppImage',
-        size: 97348088,
-        download_count: 50,
-        browser_download_url: 'https://example.test/linux-appimage',
-      },
-      {
-        name: 'party-player-master-linux-amd64-v0.2.2.AppImage.sig',
-        size: 100,
-        download_count: 999,
-      },
-      {
-        name: 'party-player-master-windows-x64-v0.2.2-setup.exe',
-        size: 11237298,
-        download_count: 30,
-        browser_download_url: 'https://example.test/win-setup',
-      },
-      {
-        name: 'party-player-master-android-arm64-v0.2.2.apk',
-        size: 36723560,
-        download_count: 20,
-        browser_download_url: 'https://example.test/android-apk',
-      },
-      { name: 'SHA256SUMS-v0.2.2', size: 1000, download_count: 777 },
-      { name: 'sbom-v0.2.2.cdx.json', size: 1000, download_count: 555 },
-    ],
-  },
-  {
-    tag_name: 'v0.2.1',
-    name: 'Party Player v0.2.1',
-    published_at: '2026-12-20T12:00:00Z',
-    html_url: 'https://github.com/oopen/party-player/releases/tag/v0.2.1',
-    draft: false,
-    prerelease: false,
-    assets: [
-      {
-        name: 'party-player-master-linux-arm64-v0.2.1.AppImage',
-        size: 95000000,
-        download_count: 20,
-        browser_download_url: 'https://example.test/linux-arm64',
-      },
-      {
-        name: 'party-player-master-windows-arm64-v0.2.1-setup.exe',
-        size: 9600000,
-        download_count: 10,
-        browser_download_url: 'https://example.test/win-arm',
-      },
-    ],
-  },
-  { tag_name: 'v0.0.0', draft: true, assets: [] },
-];
+const metricsUrl =
+  'https://raw.githubusercontent.com/oopen/oopen.github.io/metrics/metrics/downloads.json';
 
-const mockMetricsHistory = {
+const mockMetricsData = {
   schema_version: 1,
   app: 'party-player',
-  updated_at: '2027-01-03T04:43:00.000Z',
+  updated_at: '2027-01-03T04:17:00.000Z',
+  latest: {
+    total: 130,
+    platforms: { linux: 70, windows: 40, android: 20 },
+    releases: [
+      {
+        tag: 'v0.2.2',
+        publishedAt: '2026-12-28T03:14:08Z',
+        htmlUrl: 'https://github.com/oopen/party-player/releases/tag/v0.2.2',
+        total: 100,
+        platforms: { linux: 50, windows: 30, android: 20 },
+        assets: [
+          {
+            name: 'party-player-master-linux-amd64-v0.2.2.AppImage',
+            platform: 'linux',
+            arch: 'amd64',
+            downloads: 50,
+          },
+          {
+            name: 'party-player-master-windows-x64-v0.2.2-setup.exe',
+            platform: 'windows',
+            arch: 'x64',
+            downloads: 30,
+          },
+          {
+            name: 'party-player-master-android-arm64-v0.2.2.apk',
+            platform: 'android',
+            arch: 'arm64-v8a',
+            downloads: 20,
+          },
+        ],
+      },
+      {
+        tag: 'v0.2.1',
+        publishedAt: '2026-12-20T12:00:00Z',
+        htmlUrl: 'https://github.com/oopen/party-player/releases/tag/v0.2.1',
+        total: 30,
+        platforms: { linux: 20, windows: 10, android: 0 },
+        assets: [
+          {
+            name: 'party-player-master-linux-arm64-v0.2.1.AppImage',
+            platform: 'linux',
+            arch: 'arm64',
+            downloads: 20,
+          },
+          {
+            name: 'party-player-master-windows-arm64-v0.2.1-setup.exe',
+            platform: 'windows',
+            arch: 'arm64',
+            downloads: 10,
+          },
+        ],
+      },
+    ],
+  },
   snapshots: [
-    { date: '2027-01-01', total: 80, platforms: { linux: 45, windows: 25, android: 10 }, releases: {} },
-    { date: '2027-01-02', total: 100, platforms: { linux: 55, windows: 30, android: 15 }, releases: {} },
-    { date: '2027-01-03', total: 130, platforms: { linux: 70, windows: 40, android: 20 }, releases: {} },
+    { date: '2027-01-01', total: 80 },
+    { date: '2027-01-02', total: 100 },
+    { date: '2027-01-03', total: 130 },
   ],
 };
 
-test('download stats page aggregates GitHub release counts and metrics history', async ({
-  page,
-}) => {
+test('download stats page aggregates metrics snapshot data and history', async ({ page }) => {
   let apiCalls = 0;
-  await page.route('https://api.github.com/repos/oopen/party-player/releases*', (route) => {
+  await page.route('https://api.github.com/**', (route) => {
     apiCalls += 1;
-    return route.fulfill({ json: mockReleaseStats });
+    return route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
   });
-  await page.route(
-    'https://raw.githubusercontent.com/oopen/oopen.github.io/metrics/metrics/downloads.json',
-    (route) => route.fulfill({ json: mockMetricsHistory }),
-  );
+  await page.route(`${metricsUrl}*`, (route) => route.fulfill({ json: mockMetricsData }));
 
   await page.goto('/apps/party-player/stats/');
   const content = page.locator('[data-stats-content]');
   await expect(content).toBeVisible();
   await expect(page.locator('[data-stats-loading]')).toBeHidden();
-  expect(apiCalls).toBeGreaterThanOrEqual(1);
-  await expect(page.locator('[data-stats-updated]')).toContainText('Updated in your browser at');
+  expect(apiCalls).toBe(0);
+  await expect(page.locator('[data-stats-updated]')).toContainText(
+    'Snapshot Jan 3, 04:17 UTC · refreshed at',
+  );
 
-  // The HTML is rendered without baked-in stats: data comes from the API at render time.
+  // The HTML is rendered without baked-in stats: data comes from the metrics JSON at render time.
   const rawHtml = await (await page.request.get('/apps/party-player/stats/')).text();
   expect(rawHtml).toContain('data-stats-total');
   expect(rawHtml).not.toContain('>130<');
@@ -1078,22 +1071,17 @@ test('download stats page aggregates GitHub release counts and metrics history',
   await expect(page.locator('[data-release-platform="v0.2.2:linux"]')).toHaveText('50');
   await expect(page.locator('[data-release-platform="v0.2.2:windows"]')).toHaveText('30');
   await expect(page.locator('[data-release-platform="v0.2.2:android"]')).toHaveText('20');
-  await expect(page.locator('[data-releases-body]')).not.toContainText('777');
-  await expect(page.locator('[data-releases-body]')).not.toContainText('555');
 
   const assets = page.locator('[data-assets-list]');
   await expect(assets).toContainText('party-player-master-linux-amd64-v0.2.2.AppImage');
   await expect(assets).not.toContainText('SHA256SUMS');
   await expect(assets).not.toContainText('.sig');
+  expect(apiCalls).toBe(0);
 });
 
-test('download stats page handles GitHub API failures gracefully', async ({ page }) => {
-  await page.route('https://api.github.com/repos/oopen/party-player/releases*', (route) =>
+test('download stats page handles metrics fetch failures gracefully', async ({ page }) => {
+  await page.route(`${metricsUrl}*`, (route) =>
     route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' }),
-  );
-  await page.route(
-    'https://raw.githubusercontent.com/oopen/oopen.github.io/metrics/metrics/downloads.json',
-    (route) => route.fulfill({ status: 404, body: 'not found' }),
   );
 
   await page.goto('/apps/party-player/stats/');
@@ -1105,29 +1093,33 @@ test('download stats page handles GitHub API failures gracefully', async ({ page
   await expect(page.locator('[data-stats-loading]')).toBeHidden();
 });
 
-test('download stats refresh reloads the GitHub API dynamically', async ({ page }) => {
-  let downloadCount = 50;
-  await page.route('https://api.github.com/repos/oopen/party-player/releases*', (route) => {
-    const payload = structuredClone(mockReleaseStats);
-    payload[0].assets[0].download_count = downloadCount;
-    return route.fulfill({ json: payload });
+test('download stats refresh reloads the metrics snapshot dynamically', async ({ page }) => {
+  let extra = 0;
+  await page.route(`${metricsUrl}*`, (route) => {
+    const data = structuredClone(mockMetricsData);
+    data.snapshots = [];
+    if (extra > 0) {
+      data.latest.total += extra;
+      data.latest.platforms.linux += extra;
+      data.latest.releases[0].total += extra;
+      data.latest.releases[0].platforms.linux += extra;
+      data.latest.releases[0].assets[0].downloads += extra;
+    }
+    return route.fulfill({ json: data });
   });
-  await page.route(
-    'https://raw.githubusercontent.com/oopen/oopen.github.io/metrics/metrics/downloads.json',
-    (route) => route.fulfill({ status: 404, body: 'not found' }),
-  );
 
   await page.goto('/apps/party-player/stats/');
   await expect(page.locator('[data-stats-total]')).toHaveText('130');
+  await expect(page.locator('[data-trend-empty]')).toBeVisible();
 
-  downloadCount = 73;
+  extra = 23;
   await page.locator('[data-stats-refresh]').click();
   await expect(page.locator('[data-stats-total]')).toHaveText('153');
-  await expect(page.locator('[data-stats-trend-content]')).toBeHidden();
+  await expect(page.locator('[data-trend-content]')).toBeHidden();
 });
 
 test('legacy /stats/ URL redirects to the Party Player stats page', async ({ page }) => {
-  await page.route('https://api.github.com/repos/oopen/party-player/releases*', (route) =>
+  await page.route(`${metricsUrl}*`, (route) =>
     route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
   );
   await page.goto('/stats/');
@@ -1135,14 +1127,20 @@ test('legacy /stats/ URL redirects to the Party Player stats page', async ({ pag
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Download stats');
 });
 
-test('For developers shows a compact download stats summary', async ({ page }) => {
-  await page.route('https://api.github.com/repos/oopen/party-player/releases*', (route) =>
-    route.fulfill({ json: mockReleaseStats }),
-  );
+test('For developers shows a lazy-loaded compact download stats summary', async ({ page }) => {
+  let metricsRequests = 0;
+  await page.route(`${metricsUrl}*`, (route) => {
+    metricsRequests += 1;
+    return route.fulfill({ json: mockMetricsData });
+  });
   await page.goto('/apps/party-player/');
   const summary = page.locator('[data-download-stats-summary]');
   await expect(summary).toBeVisible();
+  expect(metricsRequests).toBe(0);
+
+  await summary.scrollIntoViewIfNeeded();
   await expect(summary.locator('[data-stats-summary-content]')).toBeVisible();
+  expect(metricsRequests).toBe(1);
   await expect(summary.locator('[data-stats-summary-total]')).toHaveText('130');
   await expect(summary.locator('[data-stats-summary-tag]')).toHaveText('v0.2.2');
   await expect(summary.locator('[data-stats-summary-platforms]')).toContainText('Linux 70');
