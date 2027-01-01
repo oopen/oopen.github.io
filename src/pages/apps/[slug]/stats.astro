@@ -1,9 +1,27 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import Icon from '../components/Icon.astro';
-import { PLATFORMS, PLATFORM_LABELS } from '../lib/download-assets.mjs';
-import { PARTY_PLAYER_REPO } from '../data/party-player';
-import type { IconName } from '../lib/icons';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Icon from '../../../components/Icon.astro';
+import { PLATFORMS, PLATFORM_LABELS } from '../../../lib/download-assets.mjs';
+import { PARTY_PLAYER_REPO } from '../../../data/party-player';
+import { SITE } from '../../../data/site';
+import type { IconName } from '../../../lib/icons';
+
+export async function getStaticPaths() {
+  const apps = await getCollection('apps');
+  return apps
+    .filter((app) => app.id === 'party-player')
+    .map((app) => ({ params: { slug: app.id }, props: { app } }));
+}
+
+interface Props {
+  app: CollectionEntry<'apps'>;
+}
+
+const { app } = Astro.props;
+const appName = app.data.name;
+const appPath = `/apps/${app.id}/`;
+const statsPath = `/apps/${app.id}/stats/`;
 
 const platformIcons: Record<(typeof PLATFORMS)[number], IconName> = {
   linux: 'linux',
@@ -11,27 +29,38 @@ const platformIcons: Record<(typeof PLATFORMS)[number], IconName> = {
   android: 'android',
 };
 
-const pageDescription =
-  'Aggregate download counts for Party Player from GitHub Releases — no cookies, no personal data.';
+const pageDescription = `Aggregate download counts for ${appName} from GitHub Releases — no cookies, no personal data.`;
 
 const jsonLd = {
   '@type': 'Dataset',
-  name: 'Party Player download statistics',
+  name: `${appName} download statistics`,
   description: pageDescription,
-  url: 'https://oopen.github.io/stats/',
-  creator: { '@id': 'https://oopen.github.io/#oopen' },
+  url: `${SITE.url}${statsPath}`,
+  creator: { '@id': `${SITE.url}/#oopen` },
   isAccessibleForFree: true,
 };
 ---
 
 <BaseLayout
-  title="Download stats"
+  title={`${appName} — Download stats`}
   description={pageDescription}
-  image="/og/apps.png"
-  imageAlt="oOpen download stats for Party Player"
+  image="/og/party-player.png"
+  imageAlt={`${appName} download stats — GitHub Releases`}
   jsonLd={jsonLd}
 >
-  <section class="container-page pb-12 pt-16 md:pb-16 md:pt-24">
+  <div class="container-page pt-10">
+    <nav aria-label="Breadcrumb">
+      <a
+        href={appPath}
+        class="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-slate-400 transition hover:text-cyan-300"
+      >
+        <Icon name="arrow-left" class="h-3.5 w-3.5" />
+        {appName}
+      </a>
+    </nav>
+  </div>
+
+  <section class="container-page pb-12 pt-8 md:pb-16 md:pt-12">
     <div class="flex items-center gap-2.5">
       <span class="icon-chip icon-chip-sm" aria-hidden="true">
         <Icon name="chart" class="h-4 w-4" />
@@ -44,12 +73,28 @@ const jsonLd = {
       Download <span class="text-gradient">stats</span>
     </h1>
     <p class="mt-5 max-w-2xl text-lg leading-relaxed text-slate-400">
-      Aggregate download counts for Party Player from GitHub Releases — no cookies, no personal
+      Aggregate download counts for {appName} from GitHub Releases — no cookies, no personal
       data.
     </p>
   </section>
 
   <section class="container-page pb-8">
+    <div class="mb-4 hidden items-center justify-between gap-3 [&:not(.hidden)]:flex" data-stats-toolbar>
+      <p
+        class="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400"
+        data-stats-updated
+      >
+      </p>
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-300 transition hover:border-cyan-400/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan disabled:cursor-wait disabled:opacity-60"
+        data-stats-refresh
+      >
+        <Icon name="refresh" class="h-3.5 w-3.5" />
+        Refresh
+      </button>
+    </div>
+
     <p class="text-sm text-slate-400" data-stats-loading role="status">
       Loading download statistics…
     </p>
@@ -255,8 +300,8 @@ const jsonLd = {
           </li>
           <li class="flex gap-2.5">
             <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-cyan-300"></span>
-            Live totals are fetched in your browser from the GitHub Releases API and cached for 10
-            minutes. Daily snapshots power the trend chart.
+            Live totals are fetched in your browser from the GitHub Releases API at render time and
+            cached for 10 minutes. Daily snapshots power the trend chart.
           </li>
           <li class="flex gap-2.5">
             <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-cyan-300"></span>
@@ -275,9 +320,9 @@ const jsonLd = {
     fetchMetricsHistory,
     buildTrend,
     summarizeTrend,
-  } from '../lib/download-stats';
-  import { PLATFORMS } from '../lib/download-assets.mjs';
-  import type { DownloadPlatform } from '../lib/download-assets.mjs';
+  } from '../../../lib/download-stats';
+  import { PLATFORMS } from '../../../lib/download-assets.mjs';
+  import type { DownloadPlatform } from '../../../lib/download-assets.mjs';
 
   const numberFormat = new Intl.NumberFormat('en-US');
   const dateFormat = new Intl.DateTimeFormat('en-US', {
@@ -295,6 +340,9 @@ const jsonLd = {
   const loading = document.querySelector<HTMLElement>('[data-stats-loading]');
   const errorBox = document.querySelector<HTMLElement>('[data-stats-error]');
   const content = document.querySelector<HTMLElement>('[data-stats-content]');
+  const toolbar = document.querySelector<HTMLElement>('[data-stats-toolbar]');
+  const updated = document.querySelector<HTMLElement>('[data-stats-updated]');
+  const refreshButton = document.querySelector<HTMLButtonElement>('[data-stats-refresh]');
 
   const formatDate = (value: string) => {
     const date = new Date(value);
@@ -312,10 +360,17 @@ const jsonLd = {
     if (element) element.textContent = value;
   };
 
-  const renderStats = async () => {
+  const renderStats = async (force = false) => {
     if (!content) return;
+    if (force) {
+      refreshButton?.setAttribute('disabled', '');
+      refreshButton?.querySelector('svg')?.classList.add('animate-spin');
+    }
     try {
-      const [stats, history] = await Promise.all([fetchDownloadStats(), fetchMetricsHistory()]);
+      const [stats, history] = await Promise.all([
+        fetchDownloadStats(force),
+        fetchMetricsHistory(force),
+      ]);
 
       setText('[data-stats-total]', numberFormat.format(stats.total));
 
@@ -481,15 +536,31 @@ const jsonLd = {
         if (stats.assetsCount === 0 && assetsDetails) assetsDetails.classList.add('hidden');
       }
 
+      if (updated) {
+        const time = new Intl.DateTimeFormat('en-US', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date());
+        updated.textContent = `Updated in your browser at ${time}`;
+      }
+      toolbar?.classList.remove('hidden');
       loading?.classList.add('hidden');
       errorBox?.classList.add('hidden');
       content.classList.remove('hidden');
     } catch {
+      toolbar?.classList.add('hidden');
       loading?.classList.add('hidden');
       content.classList.add('hidden');
       errorBox?.classList.remove('hidden');
+    } finally {
+      refreshButton?.removeAttribute('disabled');
+      refreshButton?.querySelector('svg')?.classList.remove('animate-spin');
     }
   };
+
+  refreshButton?.addEventListener('click', () => {
+    void renderStats(true);
+  });
 
   void renderStats();
 </script>

@@ -7,7 +7,7 @@ const routes = [
   '/apps/party-player/',
   '/devlog/',
   '/devlog/2026-12-27-party-player-visual-pack/',
-  '/stats/',
+  '/apps/party-player/stats/',
   '/press/',
 ];
 
@@ -62,7 +62,7 @@ test('mobile layout has no horizontal overflow on key pages', async ({ page }) =
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
 
-  for (const route of ['/', '/apps/', '/apps/party-player/', '/devlog/', '/stats/', '/press/', '/404.html']) {
+  for (const route of ['/', '/apps/', '/apps/party-player/', '/devlog/', '/apps/party-player/stats/', '/press/', '/404.html']) {
     await page.goto(route);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
@@ -1028,18 +1028,28 @@ const mockMetricsHistory = {
 test('download stats page aggregates GitHub release counts and metrics history', async ({
   page,
 }) => {
-  await page.route('https://api.github.com/repos/oopen/party-player/releases*', (route) =>
-    route.fulfill({ json: mockReleaseStats }),
-  );
+  let apiCalls = 0;
+  await page.route('https://api.github.com/repos/oopen/party-player/releases*', (route) => {
+    apiCalls += 1;
+    return route.fulfill({ json: mockReleaseStats });
+  });
   await page.route(
     'https://raw.githubusercontent.com/oopen/oopen.github.io/metrics/metrics/downloads.json',
     (route) => route.fulfill({ json: mockMetricsHistory }),
   );
 
-  await page.goto('/stats/');
+  await page.goto('/apps/party-player/stats/');
   const content = page.locator('[data-stats-content]');
   await expect(content).toBeVisible();
   await expect(page.locator('[data-stats-loading]')).toBeHidden();
+  expect(apiCalls).toBeGreaterThanOrEqual(1);
+  await expect(page.locator('[data-stats-updated]')).toContainText('Updated in your browser at');
+
+  // The HTML is rendered without baked-in stats: data comes from the API at render time.
+  const rawHtml = await (await page.request.get('/apps/party-player/stats/')).text();
+  expect(rawHtml).toContain('data-stats-total');
+  expect(rawHtml).not.toContain('>130<');
+  expect(rawHtml).not.toContain('party-player-master-linux-amd64-v0.2.2.AppImage');
 
   await expect(page.locator('[data-stats-total]')).toHaveText('130');
   await expect(page.locator('[data-stats-since]')).toContainText('2 releases');
@@ -1086,13 +1096,43 @@ test('download stats page handles GitHub API failures gracefully', async ({ page
     (route) => route.fulfill({ status: 404, body: 'not found' }),
   );
 
-  await page.goto('/stats/');
+  await page.goto('/apps/party-player/stats/');
   await expect(page.locator('[data-stats-error]')).toBeVisible();
   await expect(page.locator('[data-stats-error]')).toContainText(
     'GitHub stats are temporarily unavailable',
   );
   await expect(page.locator('[data-stats-content]')).toBeHidden();
   await expect(page.locator('[data-stats-loading]')).toBeHidden();
+});
+
+test('download stats refresh reloads the GitHub API dynamically', async ({ page }) => {
+  let downloadCount = 50;
+  await page.route('https://api.github.com/repos/oopen/party-player/releases*', (route) => {
+    const payload = structuredClone(mockReleaseStats);
+    payload[0].assets[0].download_count = downloadCount;
+    return route.fulfill({ json: payload });
+  });
+  await page.route(
+    'https://raw.githubusercontent.com/oopen/oopen.github.io/metrics/metrics/downloads.json',
+    (route) => route.fulfill({ status: 404, body: 'not found' }),
+  );
+
+  await page.goto('/apps/party-player/stats/');
+  await expect(page.locator('[data-stats-total]')).toHaveText('130');
+
+  downloadCount = 73;
+  await page.locator('[data-stats-refresh]').click();
+  await expect(page.locator('[data-stats-total]')).toHaveText('153');
+  await expect(page.locator('[data-stats-trend-content]')).toBeHidden();
+});
+
+test('legacy /stats/ URL redirects to the Party Player stats page', async ({ page }) => {
+  await page.route('https://api.github.com/repos/oopen/party-player/releases*', (route) =>
+    route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
+  );
+  await page.goto('/stats/');
+  await page.waitForURL('**/apps/party-player/stats/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Download stats');
 });
 
 test('For developers shows a compact download stats summary', async ({ page }) => {
@@ -1108,7 +1148,7 @@ test('For developers shows a compact download stats summary', async ({ page }) =
   await expect(summary.locator('[data-stats-summary-platforms]')).toContainText('Linux 70');
   await expect(summary.getByRole('link', { name: 'Detailed stats' })).toHaveAttribute(
     'href',
-    '/stats/',
+    '/apps/party-player/stats/',
   );
 });
 

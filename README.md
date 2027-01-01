@@ -55,7 +55,7 @@ src/
     devlog/index.astro        Devlog listing
     devlog/[slug].astro       Devlog article
     press.astro               Press kit and downloadable Party Player media assets
-    stats.astro               Download stats dashboard (GitHub Releases + daily snapshots)
+    apps/[slug]/stats.astro   App download stats dashboard (GitHub Releases + daily snapshots)
     rss.xml.ts                RSS feed for the devlog
     404.astro                 Not found page
   styles/global.css           Tailwind theme and custom utilities
@@ -143,9 +143,9 @@ are copies of `public/images/apps/party-player/` and `src/assets/apps/party-play
 
 ## Download stats
 
-`/stats/` shows aggregate Party Player download counts from the GitHub Releases API (`assets[].download_count`), grouped by platform and release, excluding signatures/checksums/SBOM/manifests. The For developers section on the app page shows a compact summary. Data is fetched client-side, cached in `sessionStorage` for 10 minutes; no cookies or personal data are used.
+`/apps/party-player/stats/` shows aggregate Party Player download counts (the legacy `/stats/` URL redirects there) from the GitHub Releases API (`assets[].download_count`), grouped by platform and release, excluding signatures/checksums/SBOM/manifests. The For developers section on the app page shows a compact summary. Data is fetched client-side, cached in `sessionStorage` for 10 minutes; no cookies or personal data are used.
 
-A daily workflow (`.github/workflows/metrics.yml`) runs `scripts/collect-download-stats.mjs` and commits one cumulative snapshot per day to the orphan `metrics` branch (`metrics/downloads.json`, 365-day retention). That history powers the 30-day trend chart on `/stats/`. The workflow never pushes to `master`, so it does not trigger a site deploy.
+A daily workflow (`.github/workflows/metrics.yml`) runs `scripts/collect-download-stats.mjs` and commits one cumulative snapshot per day to the orphan `metrics` branch (`metrics/downloads.json`, 365-day retention). That history powers the 30-day trend chart on `/apps/party-player/stats/`. The workflow never pushes to `master`, so it does not trigger a site deploy.
 
 ## Analytics (optional)
 
