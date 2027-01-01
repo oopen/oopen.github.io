@@ -1,0 +1,953 @@
+{
+  "schema_version": 2,
+  "updated_at": "2027-01-02T14:56:30.815Z",
+  "apps": {
+    "party-player": {
+      "repo": "oopen/party-player",
+      "updated_at": "2027-01-02T14:36:30.659Z",
+      "latest": {
+        "total": 191,
+        "platforms": {
+          "linux": 55,
+          "windows": 50,
+          "android": 86
+        },
+        "releases": [
+          {
+            "tag": "v0.2.7",
+            "publishedAt": "2027-01-01T22:12:05Z",
+            "htmlUrl": "https://github.com/oopen/party-player/releases/tag/v0.2.7",
+            "total": 20,
+            "platforms": {
+              "linux": 5,
+              "windows": 4,
+              "android": 11
+            },
+            "assets": [
+              {
+                "name": "party-player-master-android-arm64-v0.2.7.apk",
+                "platform": "android",
+                "arch": "arm64-v8a",
+                "downloads": 8
+              },
+              {
+                "name": "party-player-master-android-armv7-v0.2.7.apk",
+                "platform": "android",
+                "arch": "armeabi-v7a",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86-v0.2.7.apk",
+                "platform": "android",
+                "arch": "x86",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86_64-v0.2.7.apk",
+                "platform": "android",
+                "arch": "x86_64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.2.7",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.2.7.AppImage",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.2.7",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.2.7.AppImage",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 2
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.2.7-setup.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.2.7.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.2.7-setup.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.2.7.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              }
+            ]
+          },
+          {
+            "tag": "v0.2.6",
+            "publishedAt": "2027-01-01T18:15:20Z",
+            "htmlUrl": "https://github.com/oopen/party-player/releases/tag/v0.2.6",
+            "total": 18,
+            "platforms": {
+              "linux": 6,
+              "windows": 4,
+              "android": 8
+            },
+            "assets": [
+              {
+                "name": "party-player-master-android-arm64-v0.2.6.apk",
+                "platform": "android",
+                "arch": "arm64-v8a",
+                "downloads": 5
+              },
+              {
+                "name": "party-player-master-android-armv7-v0.2.6.apk",
+                "platform": "android",
+                "arch": "armeabi-v7a",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86-v0.2.6.apk",
+                "platform": "android",
+                "arch": "x86",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86_64-v0.2.6.apk",
+                "platform": "android",
+                "arch": "x86_64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.2.6",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.2.6.AppImage",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.2.6",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.2.6.AppImage",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 3
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.2.6-setup.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.2.6.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.2.6-setup.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.2.6.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              }
+            ]
+          },
+          {
+            "tag": "v0.2.5",
+            "publishedAt": "2027-01-01T06:48:24Z",
+            "htmlUrl": "https://github.com/oopen/party-player/releases/tag/v0.2.5",
+            "total": 16,
+            "platforms": {
+              "linux": 5,
+              "windows": 4,
+              "android": 7
+            },
+            "assets": [
+              {
+                "name": "party-player-master-android-arm64-v0.2.5.apk",
+                "platform": "android",
+                "arch": "arm64-v8a",
+                "downloads": 4
+              },
+              {
+                "name": "party-player-master-android-armv7-v0.2.5.apk",
+                "platform": "android",
+                "arch": "armeabi-v7a",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86-v0.2.5.apk",
+                "platform": "android",
+                "arch": "x86",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86_64-v0.2.5.apk",
+                "platform": "android",
+                "arch": "x86_64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.2.5",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.2.5.AppImage",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.2.5",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.2.5.AppImage",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 2
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.2.5-setup.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.2.5.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.2.5-setup.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.2.5.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              }
+            ]
+          },
+          {
+            "tag": "v0.2.4",
+            "publishedAt": "2027-01-01T03:59:30Z",
+            "htmlUrl": "https://github.com/oopen/party-player/releases/tag/v0.2.4",
+            "total": 13,
+            "platforms": {
+              "linux": 4,
+              "windows": 4,
+              "android": 5
+            },
+            "assets": [
+              {
+                "name": "party-player-master-android-arm64-v0.2.4.apk",
+                "platform": "android",
+                "arch": "arm64-v8a",
+                "downloads": 2
+              },
+              {
+                "name": "party-player-master-android-armv7-v0.2.4.apk",
+                "platform": "android",
+                "arch": "armeabi-v7a",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86-v0.2.4.apk",
+                "platform": "android",
+                "arch": "x86",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86_64-v0.2.4.apk",
+                "platform": "android",
+                "arch": "x86_64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.2.4",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.2.4.AppImage",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.2.4",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.2.4.AppImage",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.2.4-setup.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.2.4.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.2.4-setup.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.2.4.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              }
+            ]
+          },
+          {
+            "tag": "v0.2.3",
+            "publishedAt": "2026-12-31T22:00:44Z",
+            "htmlUrl": "https://github.com/oopen/party-player/releases/tag/v0.2.3",
+            "total": 14,
+            "platforms": {
+              "linux": 4,
+              "windows": 4,
+              "android": 6
+            },
+            "assets": [
+              {
+                "name": "party-player-master-android-arm64-v0.2.3.apk",
+                "platform": "android",
+                "arch": "arm64-v8a",
+                "downloads": 3
+              },
+              {
+                "name": "party-player-master-android-armv7-v0.2.3.apk",
+                "platform": "android",
+                "arch": "armeabi-v7a",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86-v0.2.3.apk",
+                "platform": "android",
+                "arch": "x86",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86_64-v0.2.3.apk",
+                "platform": "android",
+                "arch": "x86_64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.2.3",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.2.3.AppImage",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.2.3",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.2.3.AppImage",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.2.3-setup.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.2.3.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.2.3-setup.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.2.3.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              }
+            ]
+          },
+          {
+            "tag": "v0.2.2",
+            "publishedAt": "2026-12-31T01:04:03Z",
+            "htmlUrl": "https://github.com/oopen/party-player/releases/tag/v0.2.2",
+            "total": 17,
+            "platforms": {
+              "linux": 6,
+              "windows": 4,
+              "android": 7
+            },
+            "assets": [
+              {
+                "name": "party-player-master-android-arm64-v0.2.2.apk",
+                "platform": "android",
+                "arch": "arm64-v8a",
+                "downloads": 4
+              },
+              {
+                "name": "party-player-master-android-armv7-v0.2.2.apk",
+                "platform": "android",
+                "arch": "armeabi-v7a",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86-v0.2.2.apk",
+                "platform": "android",
+                "arch": "x86",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86_64-v0.2.2.apk",
+                "platform": "android",
+                "arch": "x86_64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.2.2",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.2.2.AppImage",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.2.2",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.2.2.AppImage",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 3
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.2.2-setup.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.2.2.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.2.2-setup.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.2.2.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              }
+            ]
+          },
+          {
+            "tag": "v0.2.1",
+            "publishedAt": "2026-12-30T15:23:17Z",
+            "htmlUrl": "https://github.com/oopen/party-player/releases/tag/v0.2.1",
+            "total": 16,
+            "platforms": {
+              "linux": 5,
+              "windows": 4,
+              "android": 7
+            },
+            "assets": [
+              {
+                "name": "party-player-master-android-arm64-v0.2.1.apk",
+                "platform": "android",
+                "arch": "arm64-v8a",
+                "downloads": 4
+              },
+              {
+                "name": "party-player-master-android-armv7-v0.2.1.apk",
+                "platform": "android",
+                "arch": "armeabi-v7a",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86-v0.2.1.apk",
+                "platform": "android",
+                "arch": "x86",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86_64-v0.2.1.apk",
+                "platform": "android",
+                "arch": "x86_64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.2.1",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.2.1.AppImage",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.2.1",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.2.1.AppImage",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 2
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.2.1-setup.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.2.1.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.2.1-setup.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.2.1.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              }
+            ]
+          },
+          {
+            "tag": "v0.2.0",
+            "publishedAt": "2026-12-30T05:39:54Z",
+            "htmlUrl": "https://github.com/oopen/party-player/releases/tag/v0.2.0",
+            "total": 14,
+            "platforms": {
+              "linux": 4,
+              "windows": 4,
+              "android": 6
+            },
+            "assets": [
+              {
+                "name": "party-player-master-android-arm64-v0.2.0.apk",
+                "platform": "android",
+                "arch": "arm64-v8a",
+                "downloads": 3
+              },
+              {
+                "name": "party-player-master-android-armv7-v0.2.0.apk",
+                "platform": "android",
+                "arch": "armeabi-v7a",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86-v0.2.0.apk",
+                "platform": "android",
+                "arch": "x86",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86_64-v0.2.0.apk",
+                "platform": "android",
+                "arch": "x86_64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.2.0",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.2.0.AppImage",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.2.0",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.2.0.AppImage",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.2.0-setup.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.2.0.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.2.0-setup.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.2.0.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              }
+            ]
+          },
+          {
+            "tag": "v0.1.2",
+            "publishedAt": "2026-12-28T23:10:13Z",
+            "htmlUrl": "https://github.com/oopen/party-player/releases/tag/v0.1.2",
+            "total": 16,
+            "platforms": {
+              "linux": 5,
+              "windows": 4,
+              "android": 7
+            },
+            "assets": [
+              {
+                "name": "party-player-master-android-arm64-v0.1.2.apk",
+                "platform": "android",
+                "arch": "arm64-v8a",
+                "downloads": 4
+              },
+              {
+                "name": "party-player-master-android-armv7-v0.1.2.apk",
+                "platform": "android",
+                "arch": "armeabi-v7a",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86-v0.1.2.apk",
+                "platform": "android",
+                "arch": "x86",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86_64-v0.1.2.apk",
+                "platform": "android",
+                "arch": "x86_64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.1.2",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.1.2.AppImage",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.1.2",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.1.2.AppImage",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 2
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.1.2-setup.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.1.2.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.1.2-setup.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.1.2.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              }
+            ]
+          },
+          {
+            "tag": "v0.1.1",
+            "publishedAt": "2026-12-28T03:14:08Z",
+            "htmlUrl": "https://github.com/oopen/party-player/releases/tag/v0.1.1",
+            "total": 35,
+            "platforms": {
+              "linux": 6,
+              "windows": 12,
+              "android": 17
+            },
+            "assets": [
+              {
+                "name": "party-player-master-android-arm64-v0.1.1.apk",
+                "platform": "android",
+                "arch": "arm64-v8a",
+                "downloads": 8
+              },
+              {
+                "name": "party-player-master-android-armv7-v0.1.1.apk",
+                "platform": "android",
+                "arch": "armeabi-v7a",
+                "downloads": 3
+              },
+              {
+                "name": "party-player-master-android-x86-v0.1.1.apk",
+                "platform": "android",
+                "arch": "x86",
+                "downloads": 3
+              },
+              {
+                "name": "party-player-master-android-x86_64-v0.1.1.apk",
+                "platform": "android",
+                "arch": "x86_64",
+                "downloads": 3
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.1.1",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.1.1.AppImage",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 2
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.1.1",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.1.1.AppImage",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 2
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.1.1-setup.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 3
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.1.1.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 3
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.1.1-setup.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 3
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.1.1.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 3
+              }
+            ]
+          },
+          {
+            "tag": "v0.1.0",
+            "publishedAt": "2026-12-27T23:16:25Z",
+            "htmlUrl": "https://github.com/oopen/party-player/releases/tag/v0.1.0",
+            "total": 12,
+            "platforms": {
+              "linux": 5,
+              "windows": 2,
+              "android": 5
+            },
+            "assets": [
+              {
+                "name": "party-player-master-android-arm64-v0.1.0.apk",
+                "platform": "android",
+                "arch": "arm64-v8a",
+                "downloads": 2
+              },
+              {
+                "name": "party-player-master-android-armv7-v0.1.0.apk",
+                "platform": "android",
+                "arch": "armeabi-v7a",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86-v0.1.0.apk",
+                "platform": "android",
+                "arch": "x86",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-android-x86_64-v0.1.0.apk",
+                "platform": "android",
+                "arch": "x86_64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.1.0",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-amd64-v0.1.0.AppImage",
+                "platform": "linux",
+                "arch": "amd64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.1.0",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 2
+              },
+              {
+                "name": "party-player-master-linux-arm64-v0.1.0.AppImage",
+                "platform": "linux",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-arm64-v0.1.0.exe",
+                "platform": "windows",
+                "arch": "arm64",
+                "downloads": 1
+              },
+              {
+                "name": "party-player-master-windows-x64-v0.1.0.exe",
+                "platform": "windows",
+                "arch": "x64",
+                "downloads": 1
+              }
+            ]
+          }
+        ]
+      },
+      "snapshots": [
+        {
+          "date": "2027-01-01",
+          "total": 185
+        },
+        {
+          "date": "2027-01-02",
+          "total": 191
+        }
+      ]
+    }
+  }
+}
