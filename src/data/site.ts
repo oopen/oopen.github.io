@@ -22,5 +22,6 @@ export const FOOTER_LINKS = [
   { href: '/#community', label: 'Community' },
   { href: '/#roadmap', label: 'Roadmap' },
   { href: '/devlog/', label: 'Devlog' },
+  { href: '/stats/', label: 'Stats' },
   { href: '/press/', label: 'Press kit' },
 ] as const;

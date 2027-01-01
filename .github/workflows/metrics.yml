@@ -1,0 +1,61 @@
+name: Download metrics
+
+on:
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download-metrics
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Fetch previous metrics history
+        run: |
+          if git ls-remote --exit-code --heads origin metrics >/dev/null 2>&1; then
+            git fetch origin metrics --depth=1
+            git show origin/metrics:metrics/downloads.json > /tmp/previous-downloads.json || true
+          fi
+
+      - name: Collect GitHub release download counts
+        run: node scripts/collect-download-stats.mjs /tmp/downloads.json --previous /tmp/previous-downloads.json
+
+      - name: Publish metrics branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin metrics >/dev/null 2>&1; then
+            git fetch origin metrics --depth=1
+            git checkout -B metrics origin/metrics
+          else
+            git checkout --orphan metrics
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p metrics
+          cp /tmp/downloads.json metrics/downloads.json
+          git add metrics/downloads.json
+          if git diff --cached --quiet; then
+            echo "No metrics changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(metrics): download snapshots $(date -u +%F)"
+          git push origin metrics

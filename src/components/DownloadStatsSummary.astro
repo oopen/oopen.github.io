@@ -1,0 +1,80 @@
+---
+import Icon from './Icon.astro';
+---
+
+<div class="border-t border-white/5 pt-5" data-download-stats-summary>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h3 class="label-mono flex items-center gap-2">
+      <Icon name="chart" class="h-3.5 w-3.5 text-cyan-300" />
+      Download stats
+    </h3>
+    <a
+      href="/stats/"
+      class="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-cyan-300 transition hover:text-cyan-200"
+    >
+      Detailed stats
+      <Icon name="arrow-right" class="h-3 w-3" />
+    </a>
+  </div>
+
+  <p class="mt-3 text-xs text-slate-400" data-stats-summary-status role="status">
+    Loading download stats…
+  </p>
+
+  <div class="mt-4 hidden grid gap-4 sm:grid-cols-3" data-stats-summary-content>
+    <div>
+      <p class="label-mono">Total</p>
+      <p class="mt-1.5 font-mono text-xl font-semibold text-white" data-stats-summary-total>—</p>
+    </div>
+    <div>
+      <p class="label-mono">Latest release</p>
+      <p class="mt-1.5 font-mono text-sm text-white">
+        <span data-stats-summary-tag>—</span>
+        <span class="text-slate-400" data-stats-summary-latest>—</span>
+      </p>
+    </div>
+    <div>
+      <p class="label-mono">By platform</p>
+      <p class="mt-1.5 font-mono text-xs leading-relaxed text-slate-300" data-stats-summary-platforms>
+        —
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { fetchDownloadStats } from '../lib/download-stats';
+
+  const root = document.querySelector<HTMLElement>('[data-download-stats-summary]');
+  if (root) {
+    const numberFormat = new Intl.NumberFormat('en-US');
+    const status = root.querySelector<HTMLElement>('[data-stats-summary-status]');
+    const content = root.querySelector<HTMLElement>('[data-stats-summary-content]');
+    const total = root.querySelector<HTMLElement>('[data-stats-summary-total]');
+    const tag = root.querySelector<HTMLElement>('[data-stats-summary-tag]');
+    const latest = root.querySelector<HTMLElement>('[data-stats-summary-latest]');
+    const platforms = root.querySelector<HTMLElement>('[data-stats-summary-platforms]');
+
+    fetchDownloadStats()
+      .then((stats) => {
+        if (total) total.textContent = numberFormat.format(stats.total);
+        const first = stats.releases[0];
+        if (tag) tag.textContent = first?.tag ?? '—';
+        if (latest) {
+          latest.textContent = first ? `· ${numberFormat.format(first.total)} downloads` : '';
+        }
+        if (platforms) {
+          platforms.textContent = [
+            `Linux ${numberFormat.format(stats.platforms.linux ?? 0)}`,
+            `Windows ${numberFormat.format(stats.platforms.windows ?? 0)}`,
+            `Android ${numberFormat.format(stats.platforms.android ?? 0)}`,
+          ].join(' · ');
+        }
+        status?.classList.add('hidden');
+        content?.classList.remove('hidden');
+      })
+      .catch(() => {
+        if (status) status.textContent = 'Download stats are temporarily unavailable.';
+      });
+  }
+</script>

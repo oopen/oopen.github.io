@@ -1,0 +1,495 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { PLATFORMS, PLATFORM_LABELS } from '../lib/download-assets.mjs';
+import { PARTY_PLAYER_REPO } from '../data/party-player';
+import type { IconName } from '../lib/icons';
+
+const platformIcons: Record<(typeof PLATFORMS)[number], IconName> = {
+  linux: 'linux',
+  windows: 'windows',
+  android: 'android',
+};
+
+const pageDescription =
+  'Aggregate download counts for Party Player from GitHub Releases — no cookies, no personal data.';
+
+const jsonLd = {
+  '@type': 'Dataset',
+  name: 'Party Player download statistics',
+  description: pageDescription,
+  url: 'https://oopen.github.io/stats/',
+  creator: { '@id': 'https://oopen.github.io/#oopen' },
+  isAccessibleForFree: true,
+};
+---
+
+<BaseLayout
+  title="Download stats"
+  description={pageDescription}
+  image="/og/apps.png"
+  imageAlt="oOpen download stats for Party Player"
+  jsonLd={jsonLd}
+>
+  <section class="container-page pb-12 pt-16 md:pb-16 md:pt-24">
+    <div class="flex items-center gap-2.5">
+      <span class="icon-chip icon-chip-sm" aria-hidden="true">
+        <Icon name="chart" class="h-4 w-4" />
+      </span>
+      <p class="label-mono">// Metrics</p>
+    </div>
+    <h1
+      class="mt-5 text-4xl font-bold leading-[1.05] tracking-tight text-white sm:text-5xl md:text-6xl"
+    >
+      Download <span class="text-gradient">stats</span>
+    </h1>
+    <p class="mt-5 max-w-2xl text-lg leading-relaxed text-slate-400">
+      Aggregate download counts for Party Player from GitHub Releases — no cookies, no personal
+      data.
+    </p>
+  </section>
+
+  <section class="container-page pb-8">
+    <p class="text-sm text-slate-400" data-stats-loading role="status">
+      Loading download statistics…
+    </p>
+
+    <div class="hidden" data-stats-error role="alert">
+      <div
+        class="hud-panel flex flex-col items-start gap-4 rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div>
+          <p class="text-base font-semibold text-white">GitHub stats are temporarily unavailable.</p>
+          <p class="mt-1 text-sm text-slate-400">
+            The GitHub Releases API did not answer. You can check the release page directly.
+          </p>
+        </div>
+        <a
+          href={`${PARTY_PLAYER_REPO}/releases`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-ghost shrink-0"
+        >
+          <Icon name="github" class="h-4 w-4" />
+          GitHub releases
+        </a>
+      </div>
+    </div>
+
+    <div class="hidden space-y-6" data-stats-content>
+      <div class="grid gap-4 lg:grid-cols-3">
+        <div class="hud-panel relative overflow-hidden rounded-2xl p-6">
+          <Icon
+            name="download"
+            class="pointer-events-none absolute -right-3 -top-3 h-24 w-24 text-white/[0.04]"
+          />
+          <p class="label-mono">Total downloads</p>
+          <p
+            class="mt-3 font-mono text-4xl font-bold tracking-tight text-white sm:text-5xl"
+            data-stats-total
+          >
+            —
+          </p>
+          <p class="mt-2 text-xs text-slate-400" data-stats-since></p>
+          <p
+            class="mt-3 hidden items-center gap-1.5 font-mono text-[11px] text-cyan-300 [&:not(.hidden)]:inline-flex"
+            data-stats-delta
+          ></p>
+        </div>
+
+        <div class="hud-panel relative overflow-hidden rounded-2xl p-6">
+          <Icon
+            name="rocket"
+            class="pointer-events-none absolute -right-3 -top-3 h-24 w-24 text-white/[0.04]"
+          />
+          <p class="label-mono">Latest release</p>
+          <p class="mt-3 font-mono text-3xl font-bold tracking-tight text-white">
+            <a class="transition hover:text-cyan-300" data-stats-latest-link href="#">
+              <span data-stats-latest-tag>—</span>
+            </a>
+          </p>
+          <p class="mt-2 text-xs text-slate-400" data-stats-latest-date></p>
+          <p class="mt-3 font-mono text-[11px] text-slate-300">
+            <span data-stats-latest-downloads>0</span> downloads ·
+            <span data-stats-latest-share>0%</span> of total
+          </p>
+        </div>
+
+        <div class="hud-panel rounded-2xl p-6">
+          <p class="label-mono">By platform</p>
+          <ul class="mt-4 space-y-3.5">
+            {
+              PLATFORMS.map((platform) => (
+                <li data-platform-row={platform}>
+                  <div class="flex items-center justify-between gap-3 text-xs">
+                    <span class="inline-flex items-center gap-2 font-medium text-slate-200">
+                      <Icon name={platformIcons[platform]} class="h-4 w-4 text-cyan-300" />
+                      {PLATFORM_LABELS[platform]}
+                    </span>
+                    <span class="font-mono text-slate-300">
+                      <span data-platform-count={platform}>0</span>
+                      <span class="text-slate-500">
+                        {' · '}
+                        <span data-platform-share={platform}>0%</span>
+                      </span>
+                    </span>
+                  </div>
+                  <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/5" aria-hidden="true">
+                    <div
+                      class="h-full w-0 rounded-full bg-linear-to-r from-cyan-300 to-violet-400 transition-[width] duration-500"
+                      data-platform-bar={platform}
+                    />
+                  </div>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+
+      <section class="hud-panel rounded-2xl p-6 sm:p-8">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="label-mono">Trend · last 30 days</p>
+            <h2 class="mt-3 text-2xl font-bold tracking-tight text-white">Daily downloads</h2>
+          </div>
+          <p class="font-mono text-[11px] text-slate-300" data-trend-summary></p>
+        </div>
+        <div class="mt-6 hidden" data-trend-content>
+          <div
+            class="flex h-36 items-end gap-1 sm:h-44"
+            data-trend-chart
+            role="img"
+            aria-label="Daily downloads over the last 30 days"
+          >
+          </div>
+          <div class="mt-2 flex justify-between font-mono text-[10px] text-slate-500">
+            <span data-trend-first></span>
+            <span data-trend-last></span>
+          </div>
+          <details class="mt-4">
+            <summary
+              class="cursor-pointer font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400 transition hover:text-cyan-300"
+            >
+              View data table
+            </summary>
+            <div class="mt-3 max-h-60 overflow-auto rounded-xl border border-white/5">
+              <table class="w-full text-left font-mono text-[11px] text-slate-300">
+                <thead
+                  class="sticky top-0 bg-abyss/95 text-[10px] uppercase tracking-[0.16em] text-slate-400"
+                >
+                  <tr>
+                    <th class="px-3 py-2">Date</th>
+                    <th class="px-3 py-2 text-right">Downloads</th>
+                    <th class="px-3 py-2 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody data-trend-table></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+        <p class="mt-4 text-sm text-slate-400" data-trend-empty>
+          Daily snapshots are being collected — the trend will appear after a couple of days.
+        </p>
+      </section>
+
+      <section class="hud-panel overflow-hidden rounded-2xl">
+        <div class="border-b border-white/5 px-6 py-5 sm:px-8">
+          <p class="label-mono">Releases</p>
+          <h2 class="mt-3 text-2xl font-bold tracking-tight text-white">Downloads by release</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[600px] text-left text-sm">
+            <caption class="sr-only">
+              GitHub release downloads for Party Player by platform
+            </caption>
+            <thead
+              class="border-b border-white/5 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400"
+            >
+              <tr>
+                <th class="px-6 py-3 font-medium sm:px-8">Release</th>
+                <th class="px-4 py-3 font-medium">Published</th>
+                <th class="px-4 py-3 text-right font-medium">Linux</th>
+                <th class="px-4 py-3 text-right font-medium">Windows</th>
+                <th class="px-4 py-3 text-right font-medium">Android</th>
+                <th class="px-6 py-3 text-right font-medium sm:px-8">Total</th>
+              </tr>
+            </thead>
+            <tbody
+              class="divide-y divide-white/5 font-mono text-xs text-slate-300"
+              data-releases-body
+            >
+            </tbody>
+          </table>
+        </div>
+        <div class="border-t border-white/5 px-6 py-4 sm:px-8">
+          <details data-assets-details>
+            <summary
+              class="cursor-pointer font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400 transition hover:text-cyan-300"
+            >
+              View asset-level downloads
+            </summary>
+            <div class="mt-4 space-y-9" data-assets-list></div>
+          </details>
+        </div>
+      </section>
+
+      <div class="hud-panel rounded-2xl p-6 text-sm leading-relaxed text-slate-400 sm:p-8">
+        <div class="flex items-center gap-2.5">
+          <span class="icon-chip icon-chip-sm" aria-hidden="true">
+            <Icon name="info" class="h-4 w-4" />
+          </span>
+          <h2 class="text-base font-semibold text-white">About these numbers</h2>
+        </div>
+        <ul class="mt-4 space-y-2.5">
+          <li class="flex gap-2.5">
+            <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-cyan-300"></span>
+            Counts come from GitHub's per-asset <code class="font-mono text-slate-300">download_count</code>:
+            cumulative since publication, including re-downloads.
+          </li>
+          <li class="flex gap-2.5">
+            <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-cyan-300"></span>
+            Signatures (.sig), checksums, SBOM and manifest files are excluded — only Party Player
+            builds are counted.
+          </li>
+          <li class="flex gap-2.5">
+            <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-cyan-300"></span>
+            Live totals are fetched in your browser from the GitHub Releases API and cached for 10
+            minutes. Daily snapshots power the trend chart.
+          </li>
+          <li class="flex gap-2.5">
+            <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-cyan-300"></span>
+            Downloads made directly from the GitHub release page are included; site-only click
+            counts are kept separately in cookieless analytics.
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import {
+    fetchDownloadStats,
+    fetchMetricsHistory,
+    buildTrend,
+    summarizeTrend,
+  } from '../lib/download-stats';
+  import { PLATFORMS } from '../lib/download-assets.mjs';
+  import type { DownloadPlatform } from '../lib/download-assets.mjs';
+
+  const numberFormat = new Intl.NumberFormat('en-US');
+  const dateFormat = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const shortDateFormat = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+
+  const loading = document.querySelector<HTMLElement>('[data-stats-loading]');
+  const errorBox = document.querySelector<HTMLElement>('[data-stats-error]');
+  const content = document.querySelector<HTMLElement>('[data-stats-content]');
+
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '' : dateFormat.format(date);
+  };
+  const formatShortDate = (value: string) => {
+    const date = new Date(`${value}T00:00:00Z`);
+    return Number.isNaN(date.getTime()) ? value : shortDateFormat.format(date);
+  };
+  const percent = (value: number, total: number) =>
+    total > 0 ? `${Math.round((value / total) * 100)}%` : '0%';
+
+  const setText = (selector: string, value: string) => {
+    const element = document.querySelector<HTMLElement>(selector);
+    if (element) element.textContent = value;
+  };
+
+  const renderStats = async () => {
+    if (!content) return;
+    try {
+      const [stats, history] = await Promise.all([fetchDownloadStats(), fetchMetricsHistory()]);
+
+      setText('[data-stats-total]', numberFormat.format(stats.total));
+
+      const oldest = stats.releases[stats.releases.length - 1];
+      if (oldest?.publishedAt) {
+        setText(
+          '[data-stats-since]',
+          `Since ${formatDate(oldest.publishedAt)} · ${stats.releases.length} release${
+            stats.releases.length === 1 ? '' : 's'
+          }`,
+        );
+      }
+
+      const latest = stats.releases[0];
+      if (latest) {
+        const latestLink = document.querySelector<HTMLAnchorElement>('[data-stats-latest-link]');
+        if (latestLink && latest.htmlUrl) latestLink.href = latest.htmlUrl;
+        setText('[data-stats-latest-tag]', latest.tag);
+        setText('[data-stats-latest-date]', formatDate(latest.publishedAt));
+        setText('[data-stats-latest-downloads]', numberFormat.format(latest.total));
+        setText('[data-stats-latest-share]', percent(latest.total, stats.total));
+      }
+
+      for (const platform of PLATFORMS) {
+        const count = stats.platforms[platform] ?? 0;
+        const share = stats.total > 0 ? Math.round((count / stats.total) * 100) : 0;
+        setText(`[data-platform-count="${platform}"]`, numberFormat.format(count));
+        setText(`[data-platform-share="${platform}"]`, `${share}%`);
+        const bar = document.querySelector<HTMLElement>(`[data-platform-bar="${platform}"]`);
+        if (bar) bar.style.width = `${share}%`;
+      }
+
+      // Trend from daily snapshots
+      const points = buildTrend(history, 30);
+      const trendContent = document.querySelector<HTMLElement>('[data-trend-content]');
+      const trendEmpty = document.querySelector<HTMLElement>('[data-trend-empty]');
+      const trendChart = document.querySelector<HTMLElement>('[data-trend-chart]');
+      const trendTable = document.querySelector<HTMLElement>('[data-trend-table]');
+
+      if (points.length > 0 && trendChart && trendTable && trendContent) {
+        const { last7, best } = summarizeTrend(points);
+        const bestText =
+          best && best.downloads > 0
+            ? ` · Best day +${numberFormat.format(best.downloads)} (${formatShortDate(best.date)})`
+            : '';
+        setText(
+          '[data-trend-summary]',
+          `+${numberFormat.format(last7)} in last ${Math.min(7, points.length)} days${bestText}`,
+        );
+        if (trendEmpty) trendEmpty.classList.add('hidden');
+        trendContent.classList.remove('hidden');
+
+        const max = Math.max(...points.map((point) => point.downloads), 1);
+        trendChart.replaceChildren();
+        for (const point of points) {
+          const bar = document.createElement('div');
+          bar.className =
+            'min-w-[3px] flex-1 rounded-t bg-linear-to-t from-violet-500/70 to-cyan-300 transition-[height] duration-500';
+          bar.style.height = `${Math.max(3, Math.round((point.downloads / max) * 100))}%`;
+          bar.title = `${formatShortDate(point.date)} · +${numberFormat.format(point.downloads)}`;
+          trendChart.append(bar);
+        }
+        const firstLabel = document.querySelector<HTMLElement>('[data-trend-first]');
+        const lastLabel = document.querySelector<HTMLElement>('[data-trend-last]');
+        if (firstLabel) firstLabel.textContent = formatShortDate(points[0].date);
+        if (lastLabel) lastLabel.textContent = formatShortDate(points[points.length - 1].date);
+
+        trendTable.replaceChildren();
+        for (const point of [...points].reverse()) {
+          const row = document.createElement('tr');
+          row.className = 'border-t border-white/5';
+          for (const [value, align] of [
+            [shortDateFormat.format(new Date(`${point.date}T00:00:00Z`)), ''],
+            [`+${numberFormat.format(point.downloads)}`, 'text-right'],
+            [numberFormat.format(point.total), 'text-right'],
+          ] as const) {
+            const cell = document.createElement('td');
+            cell.className = `px-3 py-2 ${align}`;
+            cell.textContent = value;
+            row.append(cell);
+          }
+          trendTable.append(row);
+        }
+      }
+
+      // Releases table
+      const releasesBody = document.querySelector<HTMLElement>('[data-releases-body]');
+      if (releasesBody) {
+        releasesBody.replaceChildren();
+        stats.releases.forEach((release, index) => {
+          const row = document.createElement('tr');
+          row.dataset.releaseTag = release.tag;
+
+          const tagCell = document.createElement('td');
+          tagCell.className = 'px-6 py-3.5 sm:px-8';
+          const link = document.createElement('a');
+          link.href = release.htmlUrl || '#';
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.className = 'font-semibold text-cyan-300 transition hover:text-cyan-200';
+          link.textContent = release.tag;
+          tagCell.append(link);
+          if (index === 0) {
+            const badge = document.createElement('span');
+            badge.className =
+              'ml-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-cyan-200';
+            badge.textContent = 'Latest';
+            tagCell.append(badge);
+          }
+          row.append(tagCell);
+
+          const dateCell = document.createElement('td');
+          dateCell.className = 'px-4 py-3.5 text-slate-400';
+          dateCell.textContent = formatDate(release.publishedAt);
+          row.append(dateCell);
+
+          for (const platform of PLATFORMS as DownloadPlatform[]) {
+            const cell = document.createElement('td');
+            cell.className = 'px-4 py-3.5 text-right';
+            cell.dataset.releasePlatform = `${release.tag}:${platform}`;
+            cell.textContent = numberFormat.format(release.platforms[platform] ?? 0);
+            row.append(cell);
+          }
+
+          const totalCell = document.createElement('td');
+          totalCell.className = 'px-6 py-3.5 text-right font-semibold text-white sm:px-8';
+          totalCell.textContent = numberFormat.format(release.total);
+          row.append(totalCell);
+          releasesBody.append(row);
+        });
+      }
+
+      // Asset-level details
+      const assetsList = document.querySelector<HTMLElement>('[data-assets-list]');
+      const assetsDetails = document.querySelector<HTMLDetailsElement>('[data-assets-details]');
+      if (assetsList) {
+        assetsList.replaceChildren();
+        for (const release of stats.releases) {
+          const group = document.createElement('div');
+          const title = document.createElement('p');
+          title.className = 'font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-white';
+          title.textContent = release.tag;
+          group.append(title);
+
+          const list = document.createElement('ul');
+          list.className = 'mt-2 divide-y divide-white/5';
+          for (const asset of release.assets) {
+            const row = document.createElement('li');
+            row.className =
+              'flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 font-mono text-[11px] text-slate-400';
+            const name = document.createElement('span');
+            name.className = 'break-all text-slate-300';
+            name.textContent = asset.name;
+            const downloads = document.createElement('span');
+            downloads.className = 'shrink-0 text-cyan-200';
+            downloads.textContent = `↓ ${numberFormat.format(asset.downloads)}`;
+            row.append(name, downloads);
+            list.append(row);
+          }
+          group.append(list);
+          assetsList.append(group);
+        }
+        if (stats.assetsCount === 0 && assetsDetails) assetsDetails.classList.add('hidden');
+      }
+
+      loading?.classList.add('hidden');
+      errorBox?.classList.add('hidden');
+      content.classList.remove('hidden');
+    } catch {
+      loading?.classList.add('hidden');
+      content.classList.add('hidden');
+      errorBox?.classList.remove('hidden');
+    }
+  };
+
+  void renderStats();
+</script>

@@ -7,6 +7,7 @@ const routes = [
   '/apps/party-player/',
   '/devlog/',
   '/devlog/2026-12-27-party-player-visual-pack/',
+  '/stats/',
   '/press/',
 ];
 
@@ -61,7 +62,7 @@ test('mobile layout has no horizontal overflow on key pages', async ({ page }) =
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
 
-  for (const route of ['/', '/apps/', '/apps/party-player/', '/devlog/', '/press/', '/404.html']) {
+  for (const route of ['/', '/apps/', '/apps/party-player/', '/devlog/', '/stats/', '/press/', '/404.html']) {
     await page.goto(route);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
@@ -950,6 +951,224 @@ test('SEO meta tags, Open Graph and structured data are complete', async ({ page
   expect(sitemapXml).toMatch(
     /<loc>https:\/\/oopen\.github\.io\/devlog\/2026-12-26-welcome-to-oopen\/<\/loc><lastmod>2026-12-26/,
   );
+});
+
+const mockReleaseStats = [
+  {
+    tag_name: 'v0.2.2',
+    name: 'Party Player v0.2.2',
+    published_at: '2026-12-28T03:14:08Z',
+    html_url: 'https://github.com/oopen/party-player/releases/tag/v0.2.2',
+    draft: false,
+    prerelease: false,
+    assets: [
+      {
+        name: 'party-player-master-linux-amd64-v0.2.2.AppImage',
+        size: 97348088,
+        download_count: 50,
+        browser_download_url: 'https://example.test/linux-appimage',
+      },
+      {
+        name: 'party-player-master-linux-amd64-v0.2.2.AppImage.sig',
+        size: 100,
+        download_count: 999,
+      },
+      {
+        name: 'party-player-master-windows-x64-v0.2.2-setup.exe',
+        size: 11237298,
+        download_count: 30,
+        browser_download_url: 'https://example.test/win-setup',
+      },
+      {
+        name: 'party-player-master-android-arm64-v0.2.2.apk',
+        size: 36723560,
+        download_count: 20,
+        browser_download_url: 'https://example.test/android-apk',
+      },
+      { name: 'SHA256SUMS-v0.2.2', size: 1000, download_count: 777 },
+      { name: 'sbom-v0.2.2.cdx.json', size: 1000, download_count: 555 },
+    ],
+  },
+  {
+    tag_name: 'v0.2.1',
+    name: 'Party Player v0.2.1',
+    published_at: '2026-12-20T12:00:00Z',
+    html_url: 'https://github.com/oopen/party-player/releases/tag/v0.2.1',
+    draft: false,
+    prerelease: false,
+    assets: [
+      {
+        name: 'party-player-master-linux-arm64-v0.2.1.AppImage',
+        size: 95000000,
+        download_count: 20,
+        browser_download_url: 'https://example.test/linux-arm64',
+      },
+      {
+        name: 'party-player-master-windows-arm64-v0.2.1-setup.exe',
+        size: 9600000,
+        download_count: 10,
+        browser_download_url: 'https://example.test/win-arm',
+      },
+    ],
+  },
+  { tag_name: 'v0.0.0', draft: true, assets: [] },
+];
+
+const mockMetricsHistory = {
+  schema_version: 1,
+  app: 'party-player',
+  updated_at: '2027-01-03T04:43:00.000Z',
+  snapshots: [
+    { date: '2027-01-01', total: 80, platforms: { linux: 45, windows: 25, android: 10 }, releases: {} },
+    { date: '2027-01-02', total: 100, platforms: { linux: 55, windows: 30, android: 15 }, releases: {} },
+    { date: '2027-01-03', total: 130, platforms: { linux: 70, windows: 40, android: 20 }, releases: {} },
+  ],
+};
+
+test('download stats page aggregates GitHub release counts and metrics history', async ({
+  page,
+}) => {
+  await page.route('https://api.github.com/repos/oopen/party-player/releases*', (route) =>
+    route.fulfill({ json: mockReleaseStats }),
+  );
+  await page.route(
+    'https://raw.githubusercontent.com/oopen/oopen.github.io/metrics/metrics/downloads.json',
+    (route) => route.fulfill({ json: mockMetricsHistory }),
+  );
+
+  await page.goto('/stats/');
+  const content = page.locator('[data-stats-content]');
+  await expect(content).toBeVisible();
+  await expect(page.locator('[data-stats-loading]')).toBeHidden();
+
+  await expect(page.locator('[data-stats-total]')).toHaveText('130');
+  await expect(page.locator('[data-stats-since]')).toContainText('2 releases');
+  await expect(page.locator('[data-stats-latest-tag]')).toHaveText('v0.2.2');
+  await expect(page.locator('[data-stats-latest-downloads]')).toHaveText('100');
+  await expect(page.locator('[data-stats-latest-share]')).toHaveText('77%');
+
+  await expect(page.locator('[data-platform-count="linux"]')).toHaveText('70');
+  await expect(page.locator('[data-platform-count="windows"]')).toHaveText('40');
+  await expect(page.locator('[data-platform-count="android"]')).toHaveText('20');
+  await expect(page.locator('[data-platform-share="linux"]')).toHaveText('54%');
+  await expect(page.locator('[data-platform-bar="linux"]')).toHaveAttribute(
+    'style',
+    /width: 54%/,
+  );
+
+  await expect(page.locator('[data-trend-content]')).toBeVisible();
+  await expect(page.locator('[data-trend-summary]')).toContainText('+50 in last 2 days');
+  await expect(page.locator('[data-trend-chart] > div')).toHaveCount(2);
+  await expect(page.locator('[data-trend-table] tr')).toHaveCount(2);
+
+  const rows = page.locator('[data-releases-body] tr');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('v0.2.2');
+  await expect(rows.first()).toContainText('Latest');
+  await expect(page.locator('[data-release-platform="v0.2.2:linux"]')).toHaveText('50');
+  await expect(page.locator('[data-release-platform="v0.2.2:windows"]')).toHaveText('30');
+  await expect(page.locator('[data-release-platform="v0.2.2:android"]')).toHaveText('20');
+  await expect(page.locator('[data-releases-body]')).not.toContainText('777');
+  await expect(page.locator('[data-releases-body]')).not.toContainText('555');
+
+  const assets = page.locator('[data-assets-list]');
+  await expect(assets).toContainText('party-player-master-linux-amd64-v0.2.2.AppImage');
+  await expect(assets).not.toContainText('SHA256SUMS');
+  await expect(assets).not.toContainText('.sig');
+});
+
+test('download stats page handles GitHub API failures gracefully', async ({ page }) => {
+  await page.route('https://api.github.com/repos/oopen/party-player/releases*', (route) =>
+    route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' }),
+  );
+  await page.route(
+    'https://raw.githubusercontent.com/oopen/oopen.github.io/metrics/metrics/downloads.json',
+    (route) => route.fulfill({ status: 404, body: 'not found' }),
+  );
+
+  await page.goto('/stats/');
+  await expect(page.locator('[data-stats-error]')).toBeVisible();
+  await expect(page.locator('[data-stats-error]')).toContainText(
+    'GitHub stats are temporarily unavailable',
+  );
+  await expect(page.locator('[data-stats-content]')).toBeHidden();
+  await expect(page.locator('[data-stats-loading]')).toBeHidden();
+});
+
+test('For developers shows a compact download stats summary', async ({ page }) => {
+  await page.route('https://api.github.com/repos/oopen/party-player/releases*', (route) =>
+    route.fulfill({ json: mockReleaseStats }),
+  );
+  await page.goto('/apps/party-player/');
+  const summary = page.locator('[data-download-stats-summary]');
+  await expect(summary).toBeVisible();
+  await expect(summary.locator('[data-stats-summary-content]')).toBeVisible();
+  await expect(summary.locator('[data-stats-summary-total]')).toHaveText('130');
+  await expect(summary.locator('[data-stats-summary-tag]')).toHaveText('v0.2.2');
+  await expect(summary.locator('[data-stats-summary-platforms]')).toContainText('Linux 70');
+  await expect(summary.getByRole('link', { name: 'Detailed stats' })).toHaveAttribute(
+    'href',
+    '/stats/',
+  );
+});
+
+test('download clicks emit GoatCounter events', async ({ browser }) => {
+  const context = await browser.newContext({
+    userAgent:
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  });
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgentData', {
+      configurable: true,
+      value: {
+        platform: 'Linux',
+        mobile: false,
+        brands: [],
+        getHighEntropyValues: async () => ({
+          architecture: 'x86',
+          bitness: '64',
+          platform: 'Linux',
+          mobile: false,
+        }),
+      },
+    });
+    (window as unknown as { __goatEvents: unknown[] }).__goatEvents = [];
+    (window as unknown as { goatcounter?: unknown }).goatcounter = {
+      count: (options: unknown) =>
+        (window as unknown as { __goatEvents: unknown[] }).__goatEvents.push(options),
+    };
+  });
+  const page = await context.newPage();
+  await page.goto('/apps/party-player/');
+  const downloads = page.locator('#downloads');
+  const suggested = downloads.locator('[data-suggested-download]');
+  await expect(suggested).toBeVisible();
+  await suggested.evaluate((el) => el.addEventListener('click', (event) => event.preventDefault()));
+  await suggested.click();
+
+  let events = await page.evaluate(
+    () => (window as unknown as { __goatEvents: Array<Record<string, unknown>> }).__goatEvents,
+  );
+  expect(events).toEqual([
+    {
+      path: 'download/party-player/linux/amd64',
+      title: 'Party Player download — linux/amd64',
+      event: true,
+    },
+  ]);
+
+  const buildLink = downloads.locator('[data-download-group] a[data-download-platform]').first();
+  await buildLink.evaluate((el) => el.addEventListener('click', (event) => event.preventDefault()));
+  await buildLink.click();
+  events = await page.evaluate(
+    () => (window as unknown as { __goatEvents: Array<Record<string, unknown>> }).__goatEvents,
+  );
+  expect(events).toHaveLength(2);
+  expect(events[1]).toMatchObject({
+    path: 'download/party-player/linux/amd64',
+    event: true,
+  });
+  await context.close();
 });
 
 test('sections and cards include decorative SVG icons', async ({ page }) => {

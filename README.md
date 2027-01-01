@@ -31,10 +31,11 @@ npm run test:e2e     # Playwright + axe tests against ./dist (run build first)
 
 ```
 .github/workflows/ci.yml      Typecheck, build, link check, Playwright + axe tests
-.github/workflows/deploy.yml  Build and deploy to GitHub Pages on push to master
+.github/workflows/deploy.yml  Build and deploy to GitHub Pages on push master + release dispatch
+.github/workflows/metrics.yml Daily snapshot of GitHub release download counts (metrics branch)
 .github/dependabot.yml        Weekly npm and GitHub Actions updates
 public/                       Static assets (logo, favicon, OG images, press kits, robots.txt, security.txt)
-scripts/                      Link checker and static server used by the e2e tests
+scripts/                      Link checker, static server, download metrics collector
 src/
   assets/apps/                Optimised app icons and screenshots (imported with astro:assets)
   components/                 UI components (Header, Footer, Gallery, AppCard, ...)
@@ -43,6 +44,9 @@ src/
   content.config.ts           Schemas for the apps and devlog collections
   data/site.ts                Site metadata, links and navigation
   layouts/BaseLayout.astro    HTML shell, SEO, Open Graph, JSON-LD, analytics hook
+  lib/client-system.ts        Client OS/CPU detection (UAParser.js + Client Hints + WebGL)
+  lib/download-assets.mjs     Release asset classification/aggregation (shared site + scripts)
+  lib/download-stats.ts       GitHub download stats + metrics history client helpers
   lib/status.ts               App status labels and styles
   pages/
     index.astro               Home (hero, apps, community, roadmap, devlog)
@@ -51,6 +55,7 @@ src/
     devlog/index.astro        Devlog listing
     devlog/[slug].astro       Devlog article
     press.astro               Press kit and downloadable Party Player media assets
+    stats.astro               Download stats dashboard (GitHub Releases + daily snapshots)
     rss.xml.ts                RSS feed for the devlog
     404.astro                 Not found page
   styles/global.css           Tailwind theme and custom utilities
@@ -136,12 +141,15 @@ and downloadable Party Player screenshots. The personal oOpen logo and brand ass
 distributed as press assets. The zip archive lives in `public/press/`; the Party Player visuals
 are copies of `public/images/apps/party-player/` and `src/assets/apps/party-player/`.
 
+## Download stats
+
+`/stats/` shows aggregate Party Player download counts from the GitHub Releases API (`assets[].download_count`), grouped by platform and release, excluding signatures/checksums/SBOM/manifests. The For developers section on the app page shows a compact summary. Data is fetched client-side, cached in `sessionStorage` for 10 minutes; no cookies or personal data are used.
+
+A daily workflow (`.github/workflows/metrics.yml`) runs `scripts/collect-download-stats.mjs` and commits one cumulative snapshot per day to the orphan `metrics` branch (`metrics/downloads.json`, 365-day retention). That history powers the 30-day trend chart on `/stats/`. The workflow never pushes to `master`, so it does not trigger a site deploy.
+
 ## Analytics (optional)
 
-The site has no cookies and no tracking by default. To enable privacy-friendly
-[GoatCounter](https://www.goatcounter.com/) analytics, set the `PUBLIC_GOATCOUNTER_CODE`
-environment variable at build time (for example as a repository variable passed to the build
-step); no script is loaded when it is unset.
+The site has no cookies and no tracking by default (footer: "No tracking · No cookies"). To enable privacy-friendly, cookieless [GoatCounter](https://www.goatcounter.com/) analytics, set `PUBLIC_GOATCOUNTER_CODE` as a repository variable (passed to the build). Download buttons then emit cookieless GoatCounter events (`download/party-player/<platform>/<arch>`, `event: true`), and the footer switches to "Cookieless analytics · No cookies". No script is loaded when the variable is unset.
 
 ## SEO & Open Graph
 

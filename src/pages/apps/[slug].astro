@@ -5,6 +5,7 @@ import Icon from '../../components/Icon.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import AppVisual from '../../components/AppVisual.astro';
 import AppSectionHeader from '../../components/AppSectionHeader.astro';
+import DownloadStatsSummary from '../../components/DownloadStatsSummary.astro';
 import Gallery from '../../components/Gallery.astro';
 import { statusMeta } from '../../lib/status';
 import { toIconName, type IconName } from '../../lib/icons';
@@ -551,6 +552,8 @@ const jsonLd = [
                           rel="noopener noreferrer"
                           class="btn btn-primary btn-sm shrink-0"
                           aria-label={`Download ${group.label} — ${build.archLabel}`}
+                          data-download-platform={group.platform}
+                          data-download-arch={build.arch}
                         >
                           <Icon name="download" class="h-4 w-4" />
                           Download
@@ -883,6 +886,8 @@ const jsonLd = [
                   </ul>
                 </div>
               )}
+
+              <DownloadStatsSummary />
             </div>
           </div>
         </section>
@@ -1023,6 +1028,8 @@ const jsonLd = [
           const archLabel = detectedBestRow.dataset.archLabel ?? '';
           suggestedLabel.textContent = `Download for ${platformLabel}`;
           suggested.setAttribute('aria-label', `Download for ${platformLabel} — ${archLabel}`);
+          suggested.dataset.downloadPlatform = system.platform;
+          suggested.dataset.downloadArch = detectedBestRow.dataset.buildArch ?? '';
           suggested.classList.remove('hidden');
         }
       } else {
@@ -1045,4 +1052,22 @@ const jsonLd = [
 
     void run();
   }
+
+  // Cookieless GoatCounter events (only active when PUBLIC_GOATCOUNTER_CODE is configured)
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const link = target?.closest<HTMLAnchorElement>('a[data-download-platform]');
+    if (!link) return;
+    const platform = link.dataset.downloadPlatform;
+    const arch = link.dataset.downloadArch;
+    const goatcounter = (
+      window as Window & { goatcounter?: { count?: (options: Record<string, unknown>) => void } }
+    ).goatcounter;
+    if (!platform || !arch || !goatcounter?.count) return;
+    goatcounter.count({
+      path: `download/party-player/${platform}/${arch}`,
+      title: `Party Player download — ${platform}/${arch}`,
+      event: true,
+    });
+  });
 </script>

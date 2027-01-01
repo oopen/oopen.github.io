@@ -85,6 +85,7 @@ export const STROKE_ICONS = {
     'M6 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
     'M18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   ],
+  chart: ['M3 3v18h18', 'M7 16v-5', 'M12 16V7', 'M17 16v-8'],
 } as const;
 
 export type StrokeIconName = keyof typeof STROKE_ICONS;
