@@ -17,7 +17,7 @@ if (!outputPath) {
 
 const apiBase =
   process.env.RELEASES_API_URL ?? 'https://api.github.com/repos/oopen/party-player/releases';
-const token = (process.env.RELEASES_API_TOKEN || process.env.GITHUB_TOKEN || '').trim();
+const token = (process.env.PARTY_PLAYER_RELEASES_TOKEN || '').trim();
 const headers = {
   Accept: 'application/vnd.github+json',
   'User-Agent': 'oopen-site-metrics',
@@ -37,7 +37,7 @@ function formatApiError(response) {
   }
   const retryAfter = response.headers.get('retry-after');
   if (retryAfter) parts.push(`retry-after ${retryAfter}`);
-  if (!token) parts.push('unauthenticated request');
+  if (!token) parts.push('unauthenticated request; configure PARTY_PLAYER_RELEASES_TOKEN');
   return new Error(parts.join(', '));
 }
 
