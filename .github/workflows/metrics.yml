@@ -37,10 +37,10 @@ jobs:
 
       - name: Collect GitHub release download counts
         env:
-          # One unified token name across the repository secret, workflow and script.
+          # One generic token name across the repository secret, workflow and script.
           # Prefer a read-only PAT when configured; otherwise use the automatic workflow token
           # so the GitHub API request is authenticated instead of hitting shared-IP limits.
-          PARTY_PLAYER_RELEASES_TOKEN: ${{ secrets.PARTY_PLAYER_RELEASES_TOKEN || github.token }}
+          PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN || github.token }}
         run: node scripts/collect-download-stats.mjs /tmp/downloads.json --previous /tmp/previous-downloads.json
 
       - name: Publish metrics branch (single amended commit)
