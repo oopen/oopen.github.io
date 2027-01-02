@@ -294,6 +294,17 @@ const jsonLd = [
           )
         }
 
+        <a
+          href={`/apps/${app.id}/stats/`}
+          class="mt-4 hidden w-fit items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-400/5 px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-cyan-200 transition hover:border-cyan-400/50 hover:text-white [&:not(.hidden)]:inline-flex"
+          data-app-total-link
+          data-app-id={app.id}
+        >
+          <Icon name="download" class="h-3.5 w-3.5" />
+          <span><span data-app-total-count>—</span> downloads</span>
+          <Icon name="arrow-right" class="h-3.5 w-3.5" />
+        </a>
+
         <div class="mt-8 flex flex-wrap gap-3">
           {
             releaseTag && hasDownloads ? (
@@ -442,6 +453,18 @@ const jsonLd = [
               <p class="mt-4 text-sm leading-relaxed text-slate-400">
                 Choose the download that matches your device. Files come straight from the
                 official GitHub release.
+              </p>
+              <p
+                class="mt-3 hidden font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400 [&:not(.hidden)]:block"
+                data-downloads-total
+              >
+                <span data-downloads-total-count>—</span> downloads so far ·
+                <a
+                  href={`/apps/${app.id}/stats/`}
+                  class="text-cyan-300 underline decoration-cyan-400/40 transition hover:text-cyan-200 hover:decoration-cyan-300"
+                >
+                  View stats
+                </a>
               </p>
 
               <div
@@ -887,7 +910,7 @@ const jsonLd = [
                 </div>
               )}
 
-              <DownloadStatsSummary />
+              <DownloadStatsSummary appId={app.id} />
             </div>
           </div>
         </section>
@@ -936,6 +959,7 @@ const jsonLd = [
 
 <script>
   import { detectClientSystem } from '../../lib/client-system';
+  import { fetchDownloadStats } from '../../lib/download-stats';
 
   const filterWrap = document.querySelector<HTMLElement>('[data-download-filters-wrap]');
   const groups = Array.from(document.querySelectorAll<HTMLElement>('[data-download-group]'));
@@ -1051,6 +1075,27 @@ const jsonLd = [
     }
 
     void run();
+  }
+
+  // Grand total downloads on the app presentation page (shared metrics snapshot, no API call)
+  const totalLink = document.querySelector<HTMLElement>('[data-app-total-link]');
+  const totalAppId = totalLink?.dataset.appId;
+  if (totalAppId) {
+    fetchDownloadStats(totalAppId)
+      .then((stats) => {
+        if (!Number.isFinite(stats.total) || stats.total <= 0) return;
+        const formatted = new Intl.NumberFormat('en-US').format(stats.total);
+        document
+          .querySelectorAll<HTMLElement>('[data-app-total-count], [data-downloads-total-count]')
+          .forEach((element) => {
+            element.textContent = formatted;
+          });
+        totalLink?.classList.remove('hidden');
+        document.querySelector<HTMLElement>('[data-downloads-total]')?.classList.remove('hidden');
+      })
+      .catch(() => {
+        // Metrics snapshot unavailable: keep the totals hidden.
+      });
   }
 
   // Cookieless GoatCounter events (only active when PUBLIC_GOATCOUNTER_CODE is configured)

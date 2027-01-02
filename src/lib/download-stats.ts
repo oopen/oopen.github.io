@@ -32,9 +32,8 @@ export interface DailySnapshot {
   total: number;
 }
 
-export interface MetricsData {
-  schema_version: number;
-  app?: string;
+export interface AppMetricsData {
+  repo?: string;
   updated_at?: string;
   latest: LatestDownloads;
   snapshots: DailySnapshot[];
@@ -77,9 +76,9 @@ function platformCounts(value: unknown): Record<DownloadPlatform, number> {
   return { linux: count('linux'), windows: count('windows'), android: count('android') };
 }
 
-function normalizeMetrics(raw: unknown): MetricsData | null {
-  if (!isRecord(raw) || raw.schema_version !== 1) return null;
-  const latestRaw = raw.latest;
+function normalizeAppMetrics(input: unknown, appId: string): AppMetricsData | null {
+  if (!isRecord(input)) return null;
+  const latestRaw = input.latest;
   if (!isRecord(latestRaw) || !Array.isArray(latestRaw.releases)) return null;
 
   const releases: DownloadReleaseSummary[] = [];
@@ -107,19 +106,17 @@ function normalizeMetrics(raw: unknown): MetricsData | null {
     });
   }
 
-  if (releases.length === 0) return null;
-
   const snapshots: DailySnapshot[] = [];
-  for (const snapshot of Array.isArray(raw.snapshots) ? raw.snapshots : []) {
+  for (const snapshot of Array.isArray(input.snapshots) ? input.snapshots : []) {
     if (!isRecord(snapshot) || typeof snapshot.date !== 'string') continue;
     if (!Number.isFinite(snapshot.total)) continue;
     snapshots.push({ date: snapshot.date, total: Number(snapshot.total) });
   }
+  snapshots.sort((a, b) => a.date.localeCompare(b.date));
 
   return {
-    schema_version: 1,
-    app: typeof raw.app === 'string' ? raw.app : undefined,
-    updated_at: typeof raw.updated_at === 'string' ? raw.updated_at : undefined,
+    repo: typeof input.repo === 'string' ? input.repo : undefined,
+    updated_at: typeof input.updated_at === 'string' ? input.updated_at : undefined,
     latest: {
       total: Number.isFinite(latestRaw.total) ? Number(latestRaw.total) : 0,
       platforms: platformCounts(latestRaw.platforms),
@@ -129,14 +126,30 @@ function normalizeMetrics(raw: unknown): MetricsData | null {
   };
 }
 
-let pendingMetrics: Promise<MetricsData> | null = null;
+function normalizeMetrics(raw: unknown, appId: string): AppMetricsData | null {
+  if (!isRecord(raw)) return null;
 
-export async function fetchMetricsData(force = false): Promise<MetricsData> {
-  if (pendingMetrics) return pendingMetrics;
+  if (raw.schema_version === 2 && isRecord(raw.apps)) {
+    return normalizeAppMetrics(raw.apps[appId], appId);
+  }
 
-  const cacheKey = 'oopen:download-metrics';
+  // Legacy v1 format: single app stored at the top level (party-player only).
+  if (raw.schema_version === 1 && appId === 'party-player') {
+    return normalizeAppMetrics(raw, appId);
+  }
+
+  return null;
+}
+
+const pendingMetrics = new Map<string, Promise<AppMetricsData>>();
+
+export async function fetchAppMetrics(appId: string, force = false): Promise<AppMetricsData> {
+  const pending = pendingMetrics.get(appId);
+  if (pending) return pending;
+
+  const cacheKey = `oopen:download-metrics:${appId}`;
   if (!force) {
-    const cached = readCache<MetricsData>(cacheKey);
+    const cached = readCache<AppMetricsData>(cacheKey);
     if (cached) return cached;
   }
 
@@ -144,27 +157,30 @@ export async function fetchMetricsData(force = false): Promise<MetricsData> {
     const url = force ? `${METRICS_DATA_URL}?t=${Date.now()}` : METRICS_DATA_URL;
     const response = await fetch(url, force ? { cache: 'no-store' } : undefined);
     if (!response.ok) throw new Error(`Download stats unavailable (${response.status})`);
-    const payload = normalizeMetrics(await response.json());
-    if (!payload) throw new Error('Invalid download metrics payload');
+    const payload = normalizeMetrics(await response.json(), appId);
+    if (!payload) throw new Error(`No download metrics for ${appId}`);
     writeCache(cacheKey, payload);
     return payload;
   })();
 
-  pendingMetrics = request;
+  pendingMetrics.set(appId, request);
   try {
     return await request;
   } finally {
-    pendingMetrics = null;
+    pendingMetrics.delete(appId);
   }
 }
 
-export async function fetchDownloadStats(force = false): Promise<LatestDownloads> {
-  const data = await fetchMetricsData(force);
+export async function fetchDownloadStats(
+  appId: string,
+  force = false,
+): Promise<LatestDownloads> {
+  const data = await fetchAppMetrics(appId, force);
   return data.latest;
 }
 
 /** Compute daily download deltas from cumulative snapshot totals. */
-export function buildTrend(data: MetricsData | null, days = 30): TrendPoint[] {
+export function buildTrend(data: AppMetricsData | null, days = 30): TrendPoint[] {
   if (!data || !Array.isArray(data.snapshots) || data.snapshots.length < 2) return [];
   const snapshots = [...data.snapshots]
     .filter((snapshot) => typeof snapshot.date === 'string' && Number.isFinite(snapshot.total))

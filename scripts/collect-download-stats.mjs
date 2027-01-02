@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { summarizeReleases } from '../src/lib/download-assets.mjs';
+import { METRICS_APPS } from '../src/lib/metrics-apps.mjs';
 
 const args = process.argv.slice(2);
 const outputPath = args.find((arg) => !arg.startsWith('--'));
@@ -15,8 +16,6 @@ if (!outputPath) {
   process.exit(1);
 }
 
-const apiBase =
-  process.env.RELEASES_API_URL ?? 'https://api.github.com/repos/oopen/party-player/releases';
 const token = (process.env.PUBLIC_RELEASES_TOKEN || '').trim();
 const headers = {
   Accept: 'application/vnd.github+json',
@@ -77,7 +76,17 @@ async function fetchWithRetry(url) {
   }
 }
 
-async function fetchReleases() {
+function releasesApiBase(repo) {
+  const template = process.env.RELEASES_API_URL;
+  if (template) {
+    const base = template.replace('{repo}', repo);
+    return base.endsWith('/releases') ? base : `${base.replace(/\/+$/, '')}/releases`;
+  }
+  return `https://api.github.com/repos/${repo}/releases`;
+}
+
+async function fetchReleases(repo) {
+  const apiBase = releasesApiBase(repo);
   const releases = [];
   for (let page = 1; page <= 5; page += 1) {
     const response = await fetchWithRetry(`${apiBase}?per_page=100&page=${page}`);
@@ -89,24 +98,56 @@ async function fetchReleases() {
   return releases;
 }
 
+function normalizeSnapshots(value) {
+  return (Array.isArray(value) ? value : [])
+    .filter((entry) => typeof entry?.date === 'string' && Number.isFinite(entry?.total))
+    .map((entry) => ({ date: entry.date, total: entry.total }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function normalizeAppHistory(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  if (!raw.latest || typeof raw.latest !== 'object') return null;
+  return {
+    updatedAt: typeof raw.updated_at === 'string' ? raw.updated_at : '',
+    latest: raw.latest,
+    snapshots: normalizeSnapshots(raw.snapshots),
+  };
+}
+
 function readPrevious(file) {
-  if (!file) return null;
+  if (!file) return { schemaVersion: 0, updatedAt: '', apps: {} };
   try {
     const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (data?.schema_version === 1 && Array.isArray(data.snapshots)) {
+    if (!data || typeof data !== 'object') {
+      return { schemaVersion: 0, updatedAt: '', apps: {} };
+    }
+    const apps = {};
+    if (data.schema_version === 2 && data.apps && typeof data.apps === 'object') {
+      for (const [appId, entry] of Object.entries(data.apps)) {
+        const normalized = normalizeAppHistory(entry);
+        if (normalized) apps[appId] = normalized;
+      }
       return {
+        schemaVersion: 2,
         updatedAt: typeof data.updated_at === 'string' ? data.updated_at : '',
-        latest: data.latest ?? null,
-        snapshots: data.snapshots
-          .filter((entry) => typeof entry?.date === 'string' && Number.isFinite(entry?.total))
-          .map((entry) => ({ date: entry.date, total: entry.total }))
-          .sort((a, b) => a.date.localeCompare(b.date)),
+        apps,
+      };
+    }
+    // Legacy v1 format: top-level single app (party-player)
+    if (data.schema_version === 1) {
+      const normalized = normalizeAppHistory(data);
+      if (normalized) apps['party-player'] = normalized;
+      return {
+        schemaVersion: 1,
+        updatedAt: typeof data.updated_at === 'string' ? data.updated_at : '',
+        apps,
       };
     }
   } catch {
     // first run or unreadable history: start fresh
   }
-  return null;
+  return { schemaVersion: 0, updatedAt: '', apps: {} };
 }
 
 function buildLatest(summary) {
@@ -129,37 +170,77 @@ function buildLatest(summary) {
   };
 }
 
-const releases = await fetchReleases();
-const summary = summarizeReleases(releases);
-if (summary.releases.length === 0) {
-  console.error('No published releases with build assets found.');
+const appEntries = Object.entries(METRICS_APPS);
+if (appEntries.length === 0) {
+  console.error('No apps configured in METRICS_APPS.');
   process.exit(1);
 }
 
 const previous = readPrevious(previousPath);
 const now = new Date();
 const date = now.toISOString().slice(0, 10);
-const latest = buildLatest(summary);
+const nextApps = {};
+let anyChanged = previous.schemaVersion !== 2;
 
-const snapshots = [
-  ...(previous?.snapshots ?? []).filter((entry) => entry.date !== date),
-  { date, total: summary.total },
-]
-  .sort((a, b) => a.date.localeCompare(b.date))
-  .slice(-365);
+// Preserve previously collected apps that might temporarily leave the registry.
+for (const [appId, entry] of Object.entries(previous.apps)) {
+  if (!(appId in METRICS_APPS)) {
+    nextApps[appId] = {
+      repo: undefined,
+      updated_at: entry.updatedAt || now.toISOString(),
+      latest: entry.latest,
+      snapshots: entry.snapshots,
+    };
+  }
+}
 
-const unchanged =
-  previous !== null &&
-  previous.latest !== null &&
-  JSON.stringify(previous.latest) === JSON.stringify(latest) &&
-  JSON.stringify(previous.snapshots) === JSON.stringify(snapshots);
+for (const [appId, config] of appEntries) {
+  const releases = await fetchReleases(config.repo);
+  const summary = summarizeReleases(releases);
+  const latest = buildLatest(summary);
+  const prevApp = previous.apps[appId] ?? null;
+  const snapshots = [
+    ...(prevApp?.snapshots ?? []).filter((entry) => entry.date !== date),
+    { date, total: summary.total },
+  ]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-365);
+
+  const unchanged =
+    prevApp !== null &&
+    JSON.stringify(prevApp.latest) === JSON.stringify(latest) &&
+    JSON.stringify(prevApp.snapshots) === JSON.stringify(snapshots);
+
+  if (!unchanged) anyChanged = true;
+
+  nextApps[appId] = {
+    repo: config.repo,
+    updated_at: unchanged && prevApp?.updatedAt ? prevApp.updatedAt : now.toISOString(),
+    latest,
+    snapshots,
+  };
+
+  const previousTotal = prevApp?.snapshots?.[prevApp.snapshots.length - 1]?.total ?? null;
+  console.log(
+    `[${appId}] ${unchanged ? 'Unchanged' : 'Snapshot'} ${date}: ${summary.total} total downloads (${summary.platforms.linux} linux, ${summary.platforms.windows} windows, ${summary.platforms.android} android) across ${summary.releases.length} releases${
+      previousTotal !== null
+        ? `, +${Math.max(0, summary.total - previousTotal)} since last snapshot`
+        : ''
+    }.`,
+  );
+}
+
+// Keep deterministic app ordering: registry first, then preserved extras.
+const orderedApps = {};
+for (const [appId] of appEntries) orderedApps[appId] = nextApps[appId];
+for (const [appId, entry] of Object.entries(nextApps)) {
+  if (!(appId in orderedApps)) orderedApps[appId] = entry;
+}
 
 const history = {
-  schema_version: 1,
-  app: 'party-player',
-  updated_at: unchanged && previous?.updatedAt ? previous.updatedAt : now.toISOString(),
-  latest,
-  snapshots,
+  schema_version: 2,
+  updated_at: !anyChanged && previous.updatedAt ? previous.updatedAt : now.toISOString(),
+  apps: orderedApps,
 };
 
 fs.mkdirSync(path.dirname(path.resolve(outputPath)), { recursive: true });
@@ -167,9 +248,4 @@ const tmpPath = `${outputPath}.tmp`;
 fs.writeFileSync(tmpPath, `${JSON.stringify(history, null, 2)}\n`);
 fs.renameSync(tmpPath, outputPath);
 
-const previousTotal = previous?.snapshots?.[previous.snapshots.length - 1]?.total ?? null;
-console.log(
-  `${unchanged ? 'Unchanged' : 'Snapshot'} ${date}: ${summary.total} total downloads (${summary.platforms.linux} linux, ${summary.platforms.windows} windows, ${summary.platforms.android} android) across ${summary.releases.length} releases${
-    previousTotal !== null ? `, +${Math.max(0, summary.total - previousTotal)} since last snapshot` : ''
-  }.`,
-);
+console.log(anyChanged ? 'Metrics updated.' : 'Metrics unchanged.');

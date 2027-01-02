@@ -6,11 +6,12 @@ import { PLATFORMS, PLATFORM_LABELS } from '../../../lib/download-assets.mjs';
 import { PARTY_PLAYER_REPO } from '../../../data/party-player';
 import { SITE } from '../../../data/site';
 import type { IconName } from '../../../lib/icons';
+import { METRICS_APPS } from '../../../lib/metrics-apps.mjs';
 
 export async function getStaticPaths() {
   const apps = await getCollection('apps');
   return apps
-    .filter((app) => app.id === 'party-player')
+    .filter((app) => app.id in METRICS_APPS)
     .map((app) => ({ params: { slug: app.id }, props: { app } }));
 }
 
@@ -78,7 +79,7 @@ const jsonLd = {
     </p>
   </section>
 
-  <section class="container-page min-h-[520px] pb-8">
+  <section class="container-page min-h-[520px] pb-8" data-stats-root data-app-id={app.id}>
     <div class="mb-4 hidden items-center justify-between gap-3 [&:not(.hidden)]:flex" data-stats-toolbar>
       <p
         class="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400"
@@ -317,7 +318,7 @@ const jsonLd = {
 
 <script>
   import {
-    fetchMetricsData,
+    fetchAppMetrics,
     buildTrend,
     summarizeTrend,
     formatSnapshotTime,
@@ -338,6 +339,8 @@ const jsonLd = {
     timeZone: 'UTC',
   });
 
+  const statsRoot = document.querySelector<HTMLElement>('[data-stats-root]');
+  const appId = statsRoot?.dataset.appId ?? 'party-player';
   const loading = document.querySelector<HTMLElement>('[data-stats-loading]');
   const errorBox = document.querySelector<HTMLElement>('[data-stats-error]');
   const content = document.querySelector<HTMLElement>('[data-stats-content]');
@@ -369,7 +372,7 @@ const jsonLd = {
       content.setAttribute('aria-busy', 'true');
     }
     try {
-      const data = await fetchMetricsData(force);
+      const data = await fetchAppMetrics(appId, force);
       const stats = data.latest;
 
       setText('[data-stats-total]', numberFormat.format(stats.total));

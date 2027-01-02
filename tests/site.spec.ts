@@ -1021,13 +1021,52 @@ const mockMetricsData = {
   ],
 };
 
+const mockMetricsV2 = {
+  schema_version: 2,
+  updated_at: '2027-01-03T04:17:00.000Z',
+  apps: {
+    'party-player': {
+      repo: 'oopen/party-player',
+      updated_at: mockMetricsData.updated_at,
+      latest: mockMetricsData.latest,
+      snapshots: mockMetricsData.snapshots,
+    },
+    'other-app': {
+      repo: 'oopen/other-app',
+      updated_at: '2027-01-03T04:17:00.000Z',
+      latest: {
+        total: 999,
+        platforms: { linux: 999, windows: 0, android: 0 },
+        releases: [
+          {
+            tag: 'v9.9.9',
+            publishedAt: '2027-01-01T00:00:00Z',
+            htmlUrl: 'https://example.test/other-app',
+            total: 999,
+            platforms: { linux: 999, windows: 0, android: 0 },
+            assets: [
+              {
+                name: 'other-app-master-linux-amd64-v9.9.9.AppImage',
+                platform: 'linux',
+                arch: 'amd64',
+                downloads: 999,
+              },
+            ],
+          },
+        ],
+      },
+      snapshots: [{ date: '2027-01-01', total: 999 }],
+    },
+  },
+};
+
 test('download stats page aggregates metrics snapshot data and history', async ({ page }) => {
   let apiCalls = 0;
   await page.route('https://api.github.com/**', (route) => {
     apiCalls += 1;
     return route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
   });
-  await page.route(`${metricsUrl}*`, (route) => route.fulfill({ json: mockMetricsData }));
+  await page.route(`${metricsUrl}*`, (route) => route.fulfill({ json: mockMetricsV2 }));
 
   await page.goto('/apps/party-player/stats/');
   const content = page.locator('[data-stats-content]');
@@ -1045,6 +1084,7 @@ test('download stats page aggregates metrics snapshot data and history', async (
   expect(rawHtml).not.toContain('party-player-master-linux-amd64-v0.2.2.AppImage');
 
   await expect(page.locator('[data-stats-total]')).toHaveText('130');
+  await expect(page.locator('[data-releases-body]')).not.toContainText('999');
   await expect(page.locator('[data-stats-since]')).toContainText('2 releases');
   await expect(page.locator('[data-stats-latest-tag]')).toHaveText('v0.2.2');
   await expect(page.locator('[data-stats-latest-downloads]')).toHaveText('100');
@@ -1096,14 +1136,15 @@ test('download stats page handles metrics fetch failures gracefully', async ({ p
 test('download stats refresh reloads the metrics snapshot dynamically', async ({ page }) => {
   let extra = 0;
   await page.route(`${metricsUrl}*`, (route) => {
-    const data = structuredClone(mockMetricsData);
-    data.snapshots = [];
+    const data = structuredClone(mockMetricsV2);
+    const app = data.apps['party-player'];
+    app.snapshots = [];
     if (extra > 0) {
-      data.latest.total += extra;
-      data.latest.platforms.linux += extra;
-      data.latest.releases[0].total += extra;
-      data.latest.releases[0].platforms.linux += extra;
-      data.latest.releases[0].assets[0].downloads += extra;
+      app.latest.total += extra;
+      app.latest.platforms.linux += extra;
+      app.latest.releases[0].total += extra;
+      app.latest.releases[0].platforms.linux += extra;
+      app.latest.releases[0].assets[0].downloads += extra;
     }
     return route.fulfill({ json: data });
   });
@@ -1127,17 +1168,33 @@ test('legacy /stats/ URL redirects to the Party Player stats page', async ({ pag
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Download stats');
 });
 
-test('For developers shows a lazy-loaded compact download stats summary', async ({ page }) => {
+test('app page shows grand total downloads and a lazy-loaded stats summary', async ({
+  page,
+}) => {
   let metricsRequests = 0;
   await page.route(`${metricsUrl}*`, (route) => {
     metricsRequests += 1;
-    return route.fulfill({ json: mockMetricsData });
+    return route.fulfill({ json: mockMetricsV2 });
   });
   await page.goto('/apps/party-player/');
+
+  // Grand total in the hero and in the Downloads section.
+  const totalLink = page.locator('[data-app-total-link]');
+  await expect(totalLink).toBeVisible();
+  await expect(totalLink).toContainText('130 downloads');
+  await expect(totalLink).toHaveAttribute('href', '/apps/party-player/stats/');
+  const downloadsTotal = page.locator('[data-downloads-total]');
+  await expect(downloadsTotal).toBeVisible();
+  await expect(downloadsTotal).toContainText('130 downloads so far');
+  await expect(downloadsTotal.getByRole('link', { name: 'View stats' })).toHaveAttribute(
+    'href',
+    '/apps/party-player/stats/',
+  );
+  expect(metricsRequests).toBe(1);
+
+  // The For developers summary is lazy-loaded, but reuses the shared fetch (no extra request).
   const summary = page.locator('[data-download-stats-summary]');
   await expect(summary).toBeVisible();
-  expect(metricsRequests).toBe(0);
-
   await summary.scrollIntoViewIfNeeded();
   await expect(summary.locator('[data-stats-summary-content]')).toBeVisible();
   expect(metricsRequests).toBe(1);
@@ -1148,6 +1205,21 @@ test('For developers shows a lazy-loaded compact download stats summary', async 
     'href',
     '/apps/party-player/stats/',
   );
+});
+
+test('app page hides download totals when metrics are unavailable', async ({ page }) => {
+  await page.route(`${metricsUrl}*`, (route) =>
+    route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
+  );
+  await page.goto('/apps/party-player/');
+  await expect(page.locator('[data-app-total-link]')).toBeHidden();
+  await expect(page.locator('[data-downloads-total]')).toBeHidden();
+});
+
+test('download metrics still support legacy v1 payloads', async ({ page }) => {
+  await page.route(`${metricsUrl}*`, (route) => route.fulfill({ json: mockMetricsData }));
+  await page.goto('/apps/party-player/stats/');
+  await expect(page.locator('[data-stats-total]')).toHaveText('130');
 });
 
 test('download clicks emit GoatCounter events', async ({ browser }) => {
