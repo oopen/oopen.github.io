@@ -24,11 +24,63 @@ const headers = {
 };
 if (token) headers.Authorization = `Bearer ${token}`;
 
+const MAX_RETRIES = 2;
+const MAX_RETRY_DELAY_MS = 15_000;
+
+function formatApiError(response) {
+  const parts = [`GitHub API error ${response.status}`];
+  const remaining = response.headers.get('x-ratelimit-remaining');
+  if (remaining !== null) parts.push(`rate-limit remaining ${remaining}`);
+  const reset = Number(response.headers.get('x-ratelimit-reset'));
+  if (Number.isFinite(reset) && reset > 0) {
+    parts.push(`resets ${new Date(reset * 1000).toISOString()}`);
+  }
+  const retryAfter = response.headers.get('retry-after');
+  if (retryAfter) parts.push(`retry-after ${retryAfter}`);
+  if (!token) parts.push('unauthenticated request');
+  return new Error(parts.join(', '));
+}
+
+function retryDelayMs(response) {
+  if (response.status !== 429 && response.status !== 403 && response.status < 500) return null;
+  const retryAfter = response.headers.get('retry-after');
+  if (retryAfter) {
+    const seconds = Number(retryAfter.trim());
+    if (Number.isFinite(seconds) && seconds >= 0) return Math.max(0, Math.round(seconds * 1000));
+    const retryDate = Date.parse(retryAfter);
+    if (!Number.isNaN(retryDate)) return Math.max(0, retryDate - Date.now());
+  }
+  if (response.status === 403) {
+    const remaining = response.headers.get('x-ratelimit-remaining');
+    const reset = Number(response.headers.get('x-ratelimit-reset'));
+    if (remaining === '0' && Number.isFinite(reset) && reset > 0) {
+      return Math.max(0, reset * 1000 - Date.now());
+    }
+    return null;
+  }
+  return 1000;
+}
+
+async function fetchWithRetry(url) {
+  let attempt = 0;
+  for (;;) {
+    const response = await fetch(url, { headers });
+    if (response.ok) return response;
+    const error = formatApiError(response);
+    const delay = retryDelayMs(response);
+    if (delay !== null && delay <= MAX_RETRY_DELAY_MS && attempt < MAX_RETRIES) {
+      attempt += 1;
+      await new Promise((resolve) => setTimeout(resolve, Math.max(delay, 1000)));
+      continue;
+    }
+    throw error;
+  }
+}
+
 async function fetchReleases() {
   const releases = [];
   for (let page = 1; page <= 5; page += 1) {
-    const response = await fetch(`${apiBase}?per_page=100&page=${page}`, { headers });
-    if (!response.ok) throw new Error(`GitHub API error ${response.status}`);
+    const response = await fetchWithRetry(`${apiBase}?per_page=100&page=${page}`);
     const batch = await response.json();
     if (!Array.isArray(batch)) throw new Error('Unexpected GitHub releases payload');
     releases.push(...batch);

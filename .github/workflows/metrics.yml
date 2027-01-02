@@ -37,7 +37,9 @@ jobs:
 
       - name: Collect GitHub release download counts
         env:
-          RELEASES_API_TOKEN: ${{ secrets.RELEASES_API_TOKEN }}
+          # Prefer a read-only PAT when configured; otherwise use the automatic workflow token
+          # so the GitHub API request is authenticated instead of hitting shared-IP limits.
+          RELEASES_API_TOKEN: ${{ secrets.RELEASES_API_TOKEN || github.token }}
         run: node scripts/collect-download-stats.mjs /tmp/downloads.json --previous /tmp/previous-downloads.json
 
       - name: Publish metrics branch (single amended commit)
